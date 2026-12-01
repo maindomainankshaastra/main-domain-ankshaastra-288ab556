@@ -1,10 +1,12 @@
 
+
+
 // import { getUserFromAuthHeader, hasModuleAccess } from '../lib/auth-api.js';
 // import { getSupabaseAdmin } from '../lib/supabase-admin.js';
 
 // type Req = {
 //   method?: string;
-//   headers?: { authorization?: string; Authorization?: string };
+//   headers?: { authorization?: string; Authorization?: string; 'x-sync-key'?: string };
 //   query?: { site?: string };
 // };
 // type Res = {
@@ -60,12 +62,18 @@
 //  * aggregation across both sources, refreshed on every call.
 //  */
 // export default async function handler(req: Req, res: Res) {
-//   if (req.method !== 'GET') return res.status(405).end();
+//   // Scheduled / webhook sync: allowed with the secret key instead of an admin login.
+//   const syncKey = process.env.ABANDONED_SYNC_KEY;
+//   const isScheduler = !!syncKey && req.headers?.['x-sync-key'] === syncKey;
 
-//   const authHeader = req.headers?.authorization || req.headers?.Authorization;
-//   const user = await getUserFromAuthHeader(authHeader);
-//   if (!user || !(await hasModuleAccess(user.id, 'crm'))) {
-//     return res.status(403).json({ error: 'Admin access required' });
+//   if (req.method !== 'GET' && !(req.method === 'POST' && isScheduler)) return res.status(405).end();
+
+//   if (!isScheduler) {
+//     const authHeader = req.headers?.authorization || req.headers?.Authorization;
+//     const user = await getUserFromAuthHeader(authHeader);
+//     if (!user || !(await hasModuleAccess(user.id, 'crm'))) {
+//       return res.status(403).json({ error: 'Admin access required' });
+//     }
 //   }
 
 //   const rows: AbandonedRow[] = [];
@@ -157,9 +165,11 @@
 // }
 
 
-
 import { getUserFromAuthHeader, hasModuleAccess } from '../lib/auth-api.js';
 import { getSupabaseAdmin } from '../lib/supabase-admin.js';
+import {
+  canonicalServiceName, sheetStatus, normalizeMobile, splitDateTimeIST,
+} from '../lib/abandoned-sheet-format.js';
 
 type Req = {
   method?: string;
@@ -175,7 +185,9 @@ const EMPOWER_ORDERS_URL = 'https://empower.ankshaastra.com/api/admin/orders';
 // Google Apps Script Web App — receives { rows: [...] } via POST and
 // writes them into the connected Google Sheet (replacing old rows each
 // time so the sheet always reflects the current abandoned-cart list).
+// Set GOOGLE_SHEET_SYNC_URL (and optional SHEET_SYNC_SECRET) in env after deploying the new Apps Script.
 const GOOGLE_SHEET_SYNC_URL =
+  process.env.GOOGLE_SHEET_SYNC_URL ||
   'https://script.google.com/macros/s/AKfycby0uRIP3IG_dAwULieBsGNxv74g3ffOr4IQdmU2F2_qIVJadWZAAaBmak40AIWn_y2x/exec';
 
 /** Fixed, simple export shape — same 8 columns for every site. */
@@ -236,9 +248,30 @@ export default async function handler(req: Req, res: Res) {
   const rows: AbandonedRow[] = [];
   const errors: string[] = [];
 
+  // People who paid AFTER an abandoned attempt (same email or mobile) are not abandoned any more.
+  // identity -> time of their latest paid order
+  const paidAt = new Map<string, number>();
+  const idKeys = (email: unknown, mobile: unknown): string[] => {
+    const e = String(email || '').trim().toLowerCase();
+    const m = String(mobile || '').replace(/\D/g, '').slice(-10);
+    return [e ? `e:${e}` : '', m.length === 10 ? `m:${m}` : ''].filter(Boolean);
+  };
+  const markPaid = (email: unknown, mobile: unknown, when: unknown) => {
+    const t = new Date(String(when || '')).getTime();
+    if (Number.isNaN(t)) return;
+    for (const k of idKeys(email, mobile)) paidAt.set(k, Math.max(paidAt.get(k) || 0, t));
+  };
+
   // ── ankshaastra.com + miraclebaby.ankshaastra.com — already in our own DB ──
   try {
     const supabase = getSupabaseAdmin();
+    const { data: paidHub } = await supabase
+      .from('orders')
+      .select('customer_email, customer_phone, created_at')
+      .in('source_website', ['ankshaastra.com', 'miraclebaby.ankshaastra.com'])
+      .eq('status', 'paid');
+    for (const p of paidHub || []) markPaid(p.customer_email, p.customer_phone, p.created_at);
+
     const { data: hubOrders, error } = await supabase
       .from('orders')
       .select('id, status, source_website, customer_name, customer_email, customer_phone, service_title, metadata, created_at')
@@ -256,7 +289,7 @@ export default async function handler(req: Req, res: Res) {
       for (const o of hubOrders || []) {
         const meta = (o.metadata as Record<string, unknown>) || {};
         rows.push({
-          service_name: String(o.service_title || ''),
+          service_name: canonicalServiceName(o.service_title),
           full_name: String(o.customer_name || ''),
           email: String(o.customer_email || ''),
           mobile: String(o.customer_phone || ''),
@@ -279,9 +312,12 @@ export default async function handler(req: Req, res: Res) {
     } else {
       const body = (await upstream.json()) as { orders?: Array<Record<string, unknown>> };
       for (const o of body.orders || []) {
-        if (String(o.order_status || '').toUpperCase() === 'SUCCESS') continue;
+        if (String(o.order_status || '').toUpperCase() === 'SUCCESS') {
+          markPaid(o.email, o.mobile, o.order_created_at);
+          continue;
+        }
         rows.push({
-          service_name: String(o.package_type || ''),
+          service_name: canonicalServiceName(o.package_type),
           full_name: String(o.name || ''),
           email: String(o.email || ''),
           mobile: String(o.mobile || ''),
@@ -299,17 +335,43 @@ export default async function handler(req: Req, res: Res) {
   // Two sources are merged above (hub orders were sorted, Empower's were
   // not), so re-sort the combined list here — newest first — before it
   // goes anywhere (CSV export or the sheet sync below).
+  // Drop abandoned attempts that were followed (or accompanied) by a successful payment.
+  for (let i = rows.length - 1; i >= 0; i--) {
+    const started = new Date(rows[i].started_at).getTime();
+    const paid = Math.max(0, ...idKeys(rows[i].email, rows[i].mobile).map((k) => paidAt.get(k) || 0));
+    // 5-minute grace: the paid order is created a moment after the abandoned attempt
+    if (paid && paid >= started - 5 * 60 * 1000) rows.splice(i, 1);
+  }
+
   rows.sort((a, b) => new Date(b.started_at).getTime() - new Date(a.started_at).getTime());
 
   // Push the current list straight into the Google Sheet — replaces the
   // sheet's old rows each time, so it always shows exactly today's
   // abandoned-cart list (no CSV download needed).
+  // Sheet layout (Abandon Cart tab): Service Name | Full Name | Email | Mobile | Address |
+  // Website | Status | Date | Time.  Newest first; the Apps Script inserts new rows at the top
+  // and only updates Status on existing ones, so the team's manual columns are never touched.
+  const sheetRows = rows.map((r) => {
+    const { date, time } = splitDateTimeIST(r.started_at);
+    return {
+      service_name: r.service_name,
+      full_name: r.full_name,
+      email: r.email,
+      mobile: normalizeMobile(r.mobile),
+      address: r.address,
+      website: r.website,
+      status: sheetStatus(r.status),
+      date,
+      time,
+    };
+  });
+
   let sheetSynced = false;
   try {
     const sheetRes = await fetch(GOOGLE_SHEET_SYNC_URL, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ rows }),
+      body: JSON.stringify({ secret: process.env.SHEET_SYNC_SECRET || '', rows: sheetRows }),
     });
     const sheetBody = await sheetRes.json().catch(() => ({}));
     sheetSynced = sheetRes.ok && sheetBody.ok !== false;
