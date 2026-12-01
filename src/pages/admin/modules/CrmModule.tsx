@@ -11297,7 +11297,7 @@ import { GOOGLE_SHEET_URL } from "@/config/googleSheet";
 // existing customers sheet above) — opened automatically right after a
 // successful sync so the admin sees the results immediately.
 const ABANDONED_CARTS_SHEET_URL =
-  "https://docs.google.com/spreadsheets/d/1prikz448pr4ziIdV8l5Sm2Tzz_Eu8SbtzZptzKBr7nU/edit?gid=0#gid=0";
+  "https://docs.google.com/spreadsheets/d/18mta_SqHjRlZxj09c9r47_ywBBDKJ_wo0sg1Z1OWUv0/edit";
 
 // Writes one row to audit_logs for a CRM action. Callers `await` this so
 // the write is attempted before the success toast fires, but a failure
