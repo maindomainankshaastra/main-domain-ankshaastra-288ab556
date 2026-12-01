@@ -172,6 +172,7 @@ import invoicesCreateManual from "../server/handlers/invoices-create-manual.js";
 import adminAuditLogs from "../server/handlers/admin-audit-logs.js";
 import operationsTriggerInvoice from "../server/handlers/operations-trigger-invoice.js";
 import abandonedCarts from "../server/handlers/abandoned-carts.js";
+import nameCheckUpsellSync from "../server/handlers/name-check-upsell-sync.js";
 import saveFormProgress from "../server/handlers/save-form-progress.js";
 import paymentCallback from "../server/handlers/payment-callback.js";
 import generateNames from "../server/handlers/generate-names.js";
@@ -234,6 +235,7 @@ const routes: Record<string, ApiHandler> = {
   "invoices/create-manual": invoicesCreateManual,
 "admin/audit-logs": adminAuditLogs,
  "admin/abandoned-carts": abandonedCarts,
+  "admin/name-check-upsell-sync": nameCheckUpsellSync,
   "save-form-progress": saveFormProgress,
    "payment-callback": paymentCallback,
    "admin/generate-names": generateNames,
