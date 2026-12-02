@@ -1,4 +1,8 @@
 
+
+
+
+
 // import { getSupabaseAdmin } from './supabase-admin.js';
 // import { nextInvoiceNumber } from './gst.js';
 // import { SHOP_DEFAULT_ADMIN_EMAIL } from './smtp-config.js';
@@ -145,7 +149,7 @@
 //   const supabase = getSupabaseAdmin();
 //   const { data } = await supabase
 //     .from('invoices')
-//     .select('id, invoice_number, pdf_storage_path, pdf_url, status, order_id, razorpay_payment_id')
+//     .select('id, invoice_number, pdf_storage_path, pdf_url, status, order_id, razorpay_payment_id, created_at')
 //     .eq('order_id', orderId)
 //     .order('created_at', { ascending: true })
 //     .limit(1)
@@ -158,7 +162,7 @@
 //   const supabase = getSupabaseAdmin();
 //   const { data } = await supabase
 //     .from('invoices')
-//     .select('id, invoice_number, pdf_storage_path, pdf_url, status, order_id, razorpay_payment_id')
+//     .select('id, invoice_number, pdf_storage_path, pdf_url, status, order_id, razorpay_payment_id, created_at')
 //     .eq('razorpay_payment_id', paymentId)
 //     .maybeSingle();
 //   return data;
@@ -174,6 +178,17 @@
 //   return Boolean(data);
 // }
  
+// // An invoice row without a PDF that was created in the last few minutes is
+// // almost always another request that is generating it RIGHT NOW — not a
+// // broken leftover. Deleting it (old behaviour) made two requests fight over
+// // the same order and both email the customer.
+// const INVOICE_IN_FLIGHT_MS = 3 * 60 * 1000;
+// function isInvoiceInFlight(invoice: { created_at?: string | null; pdf_storage_path?: string | null; pdf_url?: string | null } | null | undefined) {
+//   if (!invoice || invoice.pdf_storage_path || invoice.pdf_url) return false;
+//   const created = invoice.created_at ? new Date(invoice.created_at).getTime() : 0;
+//   return Boolean(created) && Date.now() - created < INVOICE_IN_FLIGHT_MS;
+// }
+
 // async function waitForExistingInvoice(orderId: string, attempts = 8) {
 //   for (let i = 0; i < attempts; i++) {
 //     const existing = await getExistingInvoiceForOrder(orderId);
@@ -247,6 +262,12 @@
 //         orderId: byPayment!.order_id,
 //       };
 //     }
+//     if (isInvoiceInFlight(byPayment)) {
+//       const waited = await waitForExistingInvoice(order.id, 40);
+//       return waited?.id
+//         ? { invoiceId: waited.id, invoiceNumber: waited.invoice_number, duplicate: true }
+//         : { invoiceId: undefined, invoiceNumber: undefined, duplicate: true, skipped: true };
+//     }
 //     if (byPayment?.id) {
 //       await clearIncompleteInvoiceIfNeeded(byPayment);
 //     }
@@ -255,6 +276,12 @@
 //   const existing = await getExistingInvoiceForOrder(order.id);
 //   if (hasDeliverablePdf(existing)) {
 //     return { invoiceId: existing!.id, invoiceNumber: existing!.invoice_number, duplicate: true };
+//   }
+//   if (isInvoiceInFlight(existing)) {
+//     const waited = await waitForExistingInvoice(order.id, 40);
+//     return waited?.id
+//       ? { invoiceId: waited.id, invoiceNumber: waited.invoice_number, duplicate: true }
+//       : { invoiceId: undefined, invoiceNumber: undefined, duplicate: true, skipped: true };
 //   }
 //   if (existing?.id) {
 //     await clearIncompleteInvoiceIfNeeded(existing);
@@ -787,9 +814,6 @@
 // }
 
 
-
-
-
 import { getSupabaseAdmin } from './supabase-admin.js';
 import { nextInvoiceNumber } from './gst.js';
 import { SHOP_DEFAULT_ADMIN_EMAIL } from './smtp-config.js';
@@ -819,7 +843,15 @@ export type GenerateInvoiceInput = {
   orderId: string;
   paymentId?: string;
   paymentMethod?: string;
+  /** YYYY-MM-DD. Back-dates the invoice (e.g. to the order date). Default: today in IST. */
+  invoiceDate?: string;
 };
+
+/** Today's date (YYYY-MM-DD) in India. new Date().toISOString() is UTC and gives the PREVIOUS day
+ *  between 00:00 and 05:30 IST, which pushes invoices into the wrong GSTR month at month end. */
+export function istDateString(d: Date = new Date()): string {
+  return new Date(d.getTime() + 5.5 * 60 * 60 * 1000).toISOString().slice(0, 10);
+}
  
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
  
@@ -1119,6 +1151,7 @@ export async function generateInvoiceForOrder(input: GenerateInvoiceInput) {
     order,
     gstConfig,
     invoiceNumber,
+    invoiceDate: input.invoiceDate,
     paymentId,
     paymentMethod: input.paymentMethod || (order.payment_method as string | undefined),
     serviceSubjects: serviceSubjects.map((p) => ({
@@ -1164,7 +1197,7 @@ export async function generateInvoiceForOrder(input: GenerateInvoiceInput) {
  
   const placeOfSupply =
     billing.placeOfSupply || formatPlaceOfSupply(customerStateCode) || customerStateName;
-  const invoiceDate = new Date().toISOString().slice(0, 10);
+  const invoiceDate = /^\d{4}-\d{2}-\d{2}$/.test(input.invoiceDate || '') ? (input.invoiceDate as string) : istDateString();
  
   // Reserve invoice row BEFORE PDF generation so concurrent requests hit unique constraint.
   const tReserve = Date.now();
@@ -1556,16 +1589,21 @@ export async function deliverInvoice(invoiceId: string, opts?: { force?: boolean
 }
  
 /** Single entry point: generate invoice once and send email once per order. */
-export async function processInvoiceJob(orderId: string, opts?: { paymentId?: string; forceDeliver?: boolean }) {
+export async function processInvoiceJob(
+  orderId: string,
+  opts?: { paymentId?: string; forceDeliver?: boolean; invoiceDate?: string; skipDelivery?: boolean },
+) {
   currentTimings = {}; // reset for this run
   const t0 = Date.now();
   const result = await generateInvoiceForOrder({
     orderId,
     paymentId: opts?.paymentId,
+    invoiceDate: opts?.invoiceDate,
   });
   recordTiming('generateInvoiceForOrder_TOTAL', Date.now() - t0);
  
   if (!result.invoiceId) return { ...result, timings: currentTimings };
+  if (opts?.skipDelivery) return { ...result, timings: currentTimings };
  
   // Never auto-send email for duplicate/skipped invoices — only the first successful generation.
   if (result.duplicate && !opts?.forceDeliver) {
