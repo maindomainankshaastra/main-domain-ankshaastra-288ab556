@@ -39,6 +39,13 @@ function rating(tier: unknown): string {
   return '';
 }
 
+/** 2026-10-23 (or 2026-10-23T00:00:00Z) -> "23/10/2026". Anything else is passed through untouched. */
+function dobDdMmYyyy(raw: unknown): string {
+  const t = String(raw ?? '').trim();
+  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(t);
+  return m ? `${m[3]}/${m[2]}/${m[1]}` : t;
+}
+
 function mobile(raw: unknown): string {
   const t = String(raw ?? '').trim();
   const digits = t.replace(/\D/g, '');
@@ -63,7 +70,7 @@ export async function syncNameCheckUpsellSheet(sinceDays = 14): Promise<{ ok: bo
       customer: String(r.customer_name || ''),
       email: String(r.email || ''),
       mobile: mobile(r.phone),
-      dob: String(r.dob || ''),
+      dob: dobDdMmYyyy(r.dob),
       report_id: String(r.report_id || ''),
       mulank: r.mulank ?? '',
       bhagyank: r.bhagyank ?? '',
