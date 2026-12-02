@@ -160,6 +160,7 @@ import emailTest from "../server/handlers/email-test.js";
 import adminGstConfig from "../server/handlers/admin-gst-config.js";
 import adminGstrReports from "../server/handlers/admin-gstr-reports.js";
 import adminGstMaintenance from "../server/handlers/admin-gst-maintenance.js";
+import adminShopHeldOrders from "../server/handlers/admin-shop-held-orders.js";
 import operationsSiteManifest from "../server/handlers/operations-site-manifest.js";
 import invoicesSendEmail from "../server/handlers/invoices-send-email.js";
 import nameCheckReportsSendEmail from "../server/handlers/name-check-reports-send-email.js";
@@ -232,6 +233,7 @@ const routes: Record<string, ApiHandler> = {
   "admin/gst-config": adminGstConfig,
   "admin/gstr-reports": adminGstrReports,
   "admin/gst-maintenance": adminGstMaintenance,
+ "admin/shop-held-orders": adminShopHeldOrders,
   "invoices/create-manual": invoicesCreateManual,
 "admin/audit-logs": adminAuditLogs,
  "admin/abandoned-carts": abandonedCarts,
