@@ -378,6 +378,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { PasswordInput } from "@/components/ui/password-input"; 
 import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -534,6 +535,7 @@ const Auth = () => {
                     <div className="space-y-2">
                       <Label htmlFor="pw-in">Password</Label>
                       <Input id="pw-in" type="password" required value={form.password}
+                        <PasswordInput id="pw-in" required value={form.password}
                         onChange={(e) => setForm({ ...form, password: e.target.value })} />
                       <button
                         type="button"
@@ -587,6 +589,7 @@ const Auth = () => {
                     <div className="space-y-2">
                       <Label htmlFor="pw-up">Password</Label>
                       <Input id="pw-up" type="password" required value={form.password}
+                        <PasswordInput id="pw-up" required value={form.password}
                         onChange={(e) => setForm({ ...form, password: e.target.value })} />
                       <p className="text-xs text-muted-foreground">Min 8 characters. Checked against leaked-password database.</p>
                     </div>
