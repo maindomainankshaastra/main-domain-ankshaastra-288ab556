@@ -5,10 +5,12 @@
 // import SEOHead from "@/components/SEOHead";
 // import { cn } from "@/lib/utils";
 // import { useAuth } from "@/hooks/useAuth";
+// import { REPORT_SUB_MODULES, canViewReportType } from "@/lib/admin-modules";
 // import { supabase } from "@/integrations/supabase/client";
 // import { legacyDatabase } from "@/lib/legacy-database-client";
 // import { Button } from "@/components/ui/button";
 // import { Input } from "@/components/ui/input";
+// import { PasswordInput } from "@/components/ui/password-input";
 // import { Label } from "@/components/ui/label";
 // import logo from "@/assets/ankshaastra-logo-color-text-transparent-cropped.png";
 // import {
@@ -579,6 +581,12 @@
 //     currentNavItem.module === "dashboard" ||
 //     (!currentNavItem.adminOnly && canViewModule(currentNavItem.module));
 
+//   // Per-report-type check: /admin/reports/<type> needs that report's own
+//   // permission (or the legacy parent-only "Reports" grant).
+//   const currentReportType = REPORT_SUB_MODULES.find((r) => location.pathname.startsWith(r.path));
+//   const hasAccessToCurrentReport =
+//     role === "admin" || !currentReportType || canViewReportType(canViewModule, currentReportType.key);
+
 //   return (
 //     <>
 //       <SEOHead title="Operations Console" description="Ankshaastra centralized operations admin." />
@@ -771,7 +779,7 @@
 //             </nav>
 //           </aside>
 //           <main className="flex-1 min-w-0">
-//             {hasAccessToCurrentPage ? (
+//             {hasAccessToCurrentPage && hasAccessToCurrentReport ? (
 //               <Outlet />
 //             ) : (
 //               <div className="flex flex-col items-center justify-center py-24 text-center">
@@ -800,6 +808,9 @@
 //                 id="admin-new-pw"
 //                 type="password"
 //                 required
+//                <PasswordInput
+//   id="admin-new-pw"
+//   required
 //                 value={newPassword}
 //                 onChange={(e) => setNewPassword(e.target.value)}
 //               />
@@ -810,6 +821,9 @@
 //                 id="admin-confirm-pw"
 //                 type="password"
 //                 required
+//                <PasswordInput
+//   id="admin-confirm-pw"
+//   required
 //                 value={confirmPassword}
 //                 onChange={(e) => setConfirmPassword(e.target.value)}
 //               />
@@ -827,6 +841,8 @@
 
 // export default AdminLayout;
 
+
+
 import { useEffect, useMemo, useRef, useState } from "react";
 import { NavLink, Outlet, useNavigate, useLocation } from "react-router-dom";
 import SEOHead from "@/components/SEOHead";
@@ -837,6 +853,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { legacyDatabase } from "@/lib/legacy-database-client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { PasswordInput } from "@/components/ui/password-input";
 import { Label } from "@/components/ui/label";
 import logo from "@/assets/ankshaastra-logo-color-text-transparent-cropped.png";
 import {
@@ -1630,9 +1647,8 @@ const AdminLayout = () => {
           <form onSubmit={handleChangePassword} className="space-y-4">
             <div className="space-y-2">
               <Label htmlFor="admin-new-pw">New Password</Label>
-              <Input
+              <PasswordInput
                 id="admin-new-pw"
-                type="password"
                 required
                 value={newPassword}
                 onChange={(e) => setNewPassword(e.target.value)}
@@ -1640,9 +1656,8 @@ const AdminLayout = () => {
             </div>
             <div className="space-y-2">
               <Label htmlFor="admin-confirm-pw">Confirm New Password</Label>
-              <Input
+              <PasswordInput
                 id="admin-confirm-pw"
-                type="password"
                 required
                 value={confirmPassword}
                 onChange={(e) => setConfirmPassword(e.target.value)}
@@ -1660,5 +1675,3 @@ const AdminLayout = () => {
 };
 
 export default AdminLayout;
-
-
