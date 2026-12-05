@@ -534,7 +534,7 @@ const Auth = () => {
                     </div>
                     <div className="space-y-2">
                       <Label htmlFor="pw-in">Password</Label>
-                      <Input id="pw-in" type="password" required value={form.password}
+                      
                         <PasswordInput id="pw-in" required value={form.password}
                         onChange={(e) => setForm({ ...form, password: e.target.value })} />
                       <button
@@ -588,7 +588,7 @@ const Auth = () => {
                     </div>
                     <div className="space-y-2">
                       <Label htmlFor="pw-up">Password</Label>
-                      <Input id="pw-up" type="password" required value={form.password}
+                      
                         <PasswordInput id="pw-up" required value={form.password}
                         onChange={(e) => setForm({ ...form, password: e.target.value })} />
                       <p className="text-xs text-muted-foreground">Min 8 characters. Checked against leaked-password database.</p>
