@@ -1,3 +1,5 @@
+
+
 // import { useMemo, useState } from "react";
 // import { supabase } from "@/integrations/supabase/client";
 // import { AdminPage } from "@/components/admin/AdminPage";
@@ -290,25 +292,12 @@
 //           ))}
 //         </div>
 
-//         <p className="text-xs text-muted-foreground">
-//                     {site ? (
-//             <>
-//               GSTIN 09AAFFE7583B1ZD · UP (09). Showing <strong>{site}</strong> invoices only, for review and reconciliation.
-//               The monthly GSTR-1 is filed once for all sites from the main <strong>GSTR Reports</strong> page, which already
-//               includes these invoices — mark Ready/Filed there.{" "}
-//             </>
-//           ) : (
-//             <>
-//               GSTIN 09AAFFE7583B1ZD · UP (09). Includes invoices from all connected sites (main, Empower, Miracle Baby, Shop).{" "}
-//             </>
-//           )}
-//           HSN/SAC summary is grouped by code and rate. B2CS rows are aggregated by state and rate.
-//           Warnings (missing state, address) do not block export or filing.
-//         </p>
 //       </div>
 //     </AdminPage>
 //   );
 // }
+
+
 
 import { useMemo, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
@@ -394,10 +383,11 @@ export default function GstReportsModule({ site, title }: { site?: string; title
   const [exporting, setExporting] = useState<string | null>(null);
   const [report, setReport] = useState<ValidationReport | null>(null);
 
-  const yearOptions = useMemo(() => {
-    const current = now.getFullYear();
-    return Array.from({ length: 5 }, (_, i) => String(current - i));
-  }, [now]);
+  // Selectable years: 2025 to 2037 (same list for Service, Shopify and Combined tabs).
+  const yearOptions = useMemo(
+    () => Array.from({ length: 2037 - 2025 + 1 }, (_, i) => String(2025 + i)),
+    [],
+  );
 
   const canExport = report ? report.errors.length === 0 : false;
 
