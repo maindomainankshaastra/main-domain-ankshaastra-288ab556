@@ -228,6 +228,7 @@
 // }
 
 
+
 import { getUserFromAuthHeader, hasModuleAccess } from '../lib/auth-api.js';
 import { getSupabaseAdmin } from '../lib/supabase-admin.js';
 import {
@@ -421,6 +422,14 @@ export default async function handler(req: Req, res: Res) {
     if (paid && paid >= started - 5 * 60 * 1000) paidRemoved.push(...rows.splice(i, 1));
   }
 
+  // Orders with no name, email or mobile at all are empty records (they show up as blank grey rows
+  // in the sheet with only "Name Check" + website) — nothing to follow up, so skip them.
+  for (let i = rows.length - 1; i >= 0; i--) {
+    const r = rows[i];
+    const hasMobile = r.mobile.replace(/\D/g, '').replace(/^91/, '').length > 0;
+    if (!r.full_name.trim() && !r.email.trim() && !hasMobile) rows.splice(i, 1);
+  }
+
   rows.sort((a, b) => new Date(b.started_at).getTime() - new Date(a.started_at).getTime());
 
   // Push the current list straight into the Google Sheet — replaces the
@@ -444,6 +453,10 @@ export default async function handler(req: Req, res: Res) {
     };
   });
 
+  // Every paying customer (key = 'e:email' or 'm:last10digits') + time of their latest payment.
+  // The Apps Script deletes sheet rows of these customers that were started before they paid.
+  const paidContacts = [...paidAt.entries()].map(([key, paid_at]) => ({ key, paid_at }));
+
   const removeRows = paidRemoved.map((r) => {
     const { date, time } = splitDateTimeIST(r.started_at);
     return { email: r.email, mobile: normalizeMobile(r.mobile), service_name: r.service_name, website: r.website, date, time };
@@ -457,7 +470,7 @@ export default async function handler(req: Req, res: Res) {
     const sheetRes = await fetch(GOOGLE_SHEET_SYNC_URL, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ secret: process.env.SHEET_SYNC_SECRET || '', rows: sheetRows, remove_rows: removeRows }),
+      body: JSON.stringify({ secret: process.env.SHEET_SYNC_SECRET || '', rows: sheetRows, remove_rows: removeRows, paid_contacts: paidContacts }),
     });
     const sheetBody = await sheetRes.json().catch(() => ({}));
     sheetSynced = sheetRes.ok && sheetBody.ok !== false;
