@@ -1,5 +1,7 @@
 
 
+
+
 // import { useEffect, useMemo, useRef, useState } from "react";
 // import { Copy, Download, FileText, Image as ImageIcon, Loader2, MessageCircle, RefreshCw, Sparkles, TriangleAlert } from "lucide-react";
 // import { AdminPage } from "@/components/admin/AdminPage";
@@ -18,7 +20,7 @@
 // import { SwarFinalReport } from "@/components/admin/SwarFinalReport";
 // import { LoShuGrid } from "@/components/admin/LoShuGrid";
 // import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-// import { phoneDigits, saveCase, STATUS_META, STATUS_ORDER, type CaseSnapshot, type CaseStatus, type SwarCaseRow } from "@/lib/swar/swarCases";
+// import { isSameCase, phoneDigits, saveCase, updateCaseData, STATUS_META, STATUS_ORDER, type CaseSnapshot, type CaseStatus, type SwarCaseRow } from "@/lib/swar/swarCases";
 // import { buildNameFinderProfile, type Gender } from "@/lib/swar/nameFinder";
 // import { generateNameFinderReport, type AnalysisRow } from "@/lib/swar/nameFinderReport";
 // import { detectPackage, nameSlots, orderMatchesPhone, prefillFromOrder, PACKAGE_PRICE, type PackageChoice, type PackageTier } from "@/lib/swar/nameFinderPackage";
@@ -189,6 +191,7 @@
 //   const [middleNotFather, setMiddleNotFather] = useState(false);
 //   const [preference, setPreference] = useState("");
 //   const [reportBusy, setReportBusy] = useState(false);
+//   const [reportUrl, setReportUrl] = useState("");
 //   // Package bought (decides how many name slots the report has) + order lookup
 //   const [pkg, setPkg] = useState<PackageChoice>({ tier: "perfect", extraNames: false });
 //   const [orders, setOrders] = useState<any[]>([]);
@@ -230,6 +233,46 @@
 //   // ---- step 4: names the customer chose -> analysis ----
 //   const [chosenRaw, setChosenRaw] = useState("");
 //   const [nickName, setNickName] = useState("");   // optional nick name the customer wants (goes to the final report)
+
+//   // ---- Nick name generator: exactly 3 nick names per name, Claude picks, code verifies the lucky number ----
+//   interface NickResult { name: string; nicknames: { name: string; total: number; number: number }[] }
+//   const [nickNames, setNickNames] = useState("");           // names to make nick names for (default: the Step 4 names)
+//   const [nickNums, setNickNums] = useState<number[]>([]);   // chosen lucky numbers (empty = all lucky numbers)
+//   const [nickFeedback, setNickFeedback] = useState("");
+//   const [nickResults, setNickResults] = useState<NickResult[]>([]);
+//   const [nickBusy, setNickBusy] = useState(false);
+//   const [nickNote, setNickNote] = useState("");
+//   const [nickCost, setNickCost] = useState(0);
+
+//   const generateNicknames = async () => {
+//     const list = parseNames(nickNames.trim() ? nickNames : chosenRaw);
+//     const numbers = nickNums.length ? nickNums : (profile?.luckyPool ?? []);
+//     if (!list.length) { toast({ title: "Enter the names first", description: "Add the customer's names in Step 4, or type them here.", variant: "destructive" }); return; }
+//     if (!numbers.length) { toast({ title: "No lucky number yet", description: "Enter the date of birth in Step 1 first.", variant: "destructive" }); return; }
+//     setNickBusy(true); setNickNote("");
+//     try {
+//       const { data: sess } = await supabase.auth.getSession();
+//       const resp = await fetch(`${API_BASE}/api/admin/generate-nicknames`, {
+//         method: "POST",
+//         headers: { "Content-Type": "application/json", Authorization: `Bearer ${sess.session?.access_token ?? ""}` },
+//         body: JSON.stringify({
+//           names: list, numbers, feedback: nickFeedback.trim(),
+//           avoid: nickResults.flatMap((r) => r.nicknames.map((n) => n.name)),   // "Generate again" never repeats earlier nick names
+//         }),
+//       });
+//       const raw = await resp.text();
+//       let json: any = null;
+//       try { json = JSON.parse(raw); } catch { /* non-JSON reply (timeout page) */ }
+//       if (!json) throw new Error(resp.status === 504 ? "Server timed out. Please try again." : `Server error ${resp.status}: ${raw.slice(0, 120)}`);
+//       if (!resp.ok) throw new Error(json.error || "Request failed");
+//       setNickResults(json.results ?? []);
+//       setNickNote(json.note ?? "");
+//       setNickCost((c) => c + (json.stats?.costUsd ?? 0));
+//     } catch (e: any) {
+//       toast({ title: "Could not generate nick names", description: e?.message, variant: "destructive" });
+//     } finally { setNickBusy(false); }
+//   };
+
 //   const [analysis, setAnalysis] = useState<NameSummary[] | null>(null);
 //   const [correctionEdits, setCorrectionEdits] = useState<Record<string, string>>({}); // spelling typed by hand in Step 5
 
@@ -270,7 +313,7 @@
 //     if (!dob) return;
 //     try {
 //       const row = await saveCase(supabase as any, {
-//         id: caseKey === currentKey() ? caseId : null, orderId, snapshot: buildSnapshot(over), packageLabel, target, by: "auto",
+//         id: isSameCase(caseKey, phone, dob) ? caseId : null, orderId, snapshot: buildSnapshot(over), packageLabel, target, by: "auto",
 //       });
 //       setCaseId(row.id); setCaseKey(currentKey()); setCaseStatusState(row.status); setCasesTick((n) => n + 1);
 //     } catch (e: any) {
@@ -282,13 +325,29 @@
 //     if (!dob) { toast({ title: "Enter the birth details first", variant: "destructive" }); return; }
 //     try {
 //       const row = await saveCase(supabase as any, {
-//         id: caseKey === currentKey() ? caseId : null, orderId, snapshot: buildSnapshot(), packageLabel, target, by: "manual",
+//         id: isSameCase(caseKey, phone, dob) ? caseId : null, orderId, snapshot: buildSnapshot(), packageLabel, target, by: "manual",
 //       });
 //       setCaseId(row.id); setCaseKey(currentKey()); setCaseStatusState(row.status); setCasesTick((n) => n + 1);
 //     } catch (e: any) {
 //       toast({ title: "Could not change status", description: e?.message, variant: "destructive" });
 //     }
 //   };
+//   /**
+//    * Quiet auto-save: once a case exists, whatever is typed in the form (customer name, WhatsApp number, names, ...) is
+//    * written into it a second after the operator stops typing, so nothing is lost when the page is left and the case is
+//    * opened again. It only updates the open case: it never creates one and never moves the status.
+//    */
+//   const saveNow = async () => {
+//     if (!caseId || !dob || !isSameCase(caseKey, phone, dob)) return;
+//     try { await updateCaseData(supabase as any, caseId, buildSnapshot(), packageLabel); } catch { /* quiet: the next WhatsApp / status action reports a real problem */ }
+//   };
+//   const snapshotJson = JSON.stringify(buildSnapshot());
+//   useEffect(() => {
+//     if (!caseId || !dob) return;
+//     const t = setTimeout(() => { void saveNow(); }, 1000);
+//     return () => clearTimeout(t);
+//     // eslint-disable-next-line react-hooks/exhaustive-deps
+//   }, [snapshotJson, caseId]);
 //   /** Opens a saved case with every step filled as it was left. */
 //   const openCase = (row: SwarCaseRow) => {
 //     const d = (row.data ?? {}) as Partial<CaseSnapshot>;
@@ -446,8 +505,12 @@
 //     return reduceToSingleDigit(total);
 //   };
 
-//   const downloadReport = async () => {
-//     if (!names || !profile || !dob) { toast({ title: "Generate names first", variant: "destructive" }); return; }
+//   /**
+//    * Builds the names report PDF, uploads it and returns its public link (also kept in reportUrl).
+//    * With download = true the PDF is saved on this computer as well. Returns null when it failed.
+//    */
+//   const makeReport = async (download: boolean): Promise<string | null> => {
+//     if (!names || !profile || !dob) { toast({ title: "Generate names first", variant: "destructive" }); return null; }
 //     setReportBusy(true);
 //     try {
 //       const chosen = names.names.slice(0, slots); // the report always carries all of its name slots
@@ -469,19 +532,54 @@
 //         names: chosen.map((n) => ({ name: n.name, meaning: n.meaning })),
 //         analysis: analysisRows,
 //       });
-//       const url = URL.createObjectURL(new Blob([bytes as unknown as BlobPart], { type: "application/pdf" }));
-//       const a = document.createElement("a");
-//       a.href = url;
-//       a.download = `Numerologically-Aligned-Baby-Names-${dob}.pdf`;
-//       a.click();
-//       setTimeout(() => URL.revokeObjectURL(url), 5000);
-//       void autoStatus("names_shared");
+//       const pdfBlob = new Blob([bytes as unknown as BlobPart], { type: "application/pdf" });
+//       // Upload to storage so the WhatsApp names message can carry a link to this PDF.
+//       const slug = surname.toLowerCase().replace(/[^a-z0-9]/g, "").slice(0, 12) || "names";
+//       const path = `${slug}-${Math.random().toString(36).slice(2, 8)}.pdf`;
+//       const up = await supabase.storage.from("swar-name-reports").upload(path, pdfBlob, { contentType: "application/pdf", upsert: true });
+//       if (up.error) throw new Error(`Upload failed: ${up.error.message}. Create the public bucket "swar-name-reports" in Supabase (see the SQL file).`);
+//       const host = window.location.origin;
+//       const link = /localhost|127\.0\.0\.1/.test(host)
+//         ? supabase.storage.from("swar-name-reports").getPublicUrl(path).data.publicUrl
+//         : `${host}/sn/${path}`;
+//       setReportUrl(link);
+//       if (download) {
+//         const url = URL.createObjectURL(pdfBlob);
+//         const a = document.createElement("a");
+//         a.href = url;
+//         a.download = `Numerologically-Aligned-Baby-Names-${dob}.pdf`;
+//         a.click();
+//         setTimeout(() => URL.revokeObjectURL(url), 5000);
+//         void autoStatus("names_shared");
+//       }
+//       return link;
 //     } catch (e: any) {
 //       toast({ title: "Could not build the report", description: e?.message, variant: "destructive" });
+//       return null;
 //     } finally { setReportBusy(false); }
 //   };
+//   const downloadReport = () => { void makeReport(true); };
 
-//   const namesMessage = () => (names ? buildNamesMessage(names.names.slice(0, slots)) : "");
+//   const namesMessage = (link?: string) => (names ? buildNamesMessage(names.names.slice(0, slots), link ?? (reportUrl || undefined)) : "");
+
+//   /** The PDF link is created automatically (no need to press Download first), then the message is copied / sent. */
+//   const copyNamesWithLink = async () => {
+//     const link = reportUrl || (await makeReport(false));
+//     if (!link) return;
+//     await copy(namesMessage(link), "Names message");
+//   };
+//   const sendNamesWithLink = async () => {
+//     // Open the WhatsApp tab right now (while the click is still fresh) so the browser does not block it
+//     // after the PDF has been built; the finished message then loads into this same tab.
+//     if (waMode === "web") { try { window.open("about:blank", "ankshaastra_whatsapp"); } catch { /* ignore */ } }
+//     const link = reportUrl || (await makeReport(false));
+//     if (!link) return;
+//     sendWhatsApp(namesMessage(link));
+//     void autoStatus("names_shared");
+//   };
+
+//   // A new/changed names list makes the old PDF link wrong, so clear it until the report is generated again.
+//   useEffect(() => { setReportUrl(""); }, [names]);
 
 //   const meta = STATUS_META[caseStatus];
 //   return (
@@ -574,7 +672,7 @@
 //                 {orderNote && <span className="text-xs text-muted-foreground">{orderNote}</span>}
 //               </div>
 
-//               <div className="rounded-md border p-3 text-sm whitespace-pre-wrap bg-muted/40">{caption}</div>
+//               <div className="rounded-md border p-3 text-sm whitespace-pre-wrap bg-muted/40">{caption.split(/(\*[^*\n]+\*)/).map((part, k) => (/^\*[^*\n]+\*$/.test(part) ? <b key={k}>{part.slice(1, -1)}</b> : part))}</div>
 //               <div className="flex flex-wrap gap-2">
 //                 <Button variant="outline" onClick={() => copy(caption, "Message")}><Copy className="w-4 h-4 mr-2" />Copy message</Button>
 //                 <Button onClick={sendOnWhatsApp}><MessageCircle className="w-4 h-4 mr-2" />Send on WhatsApp (image + message)</Button>
@@ -617,8 +715,8 @@
 //               <SelectContent><SelectItem value="boy">Boy</SelectItem><SelectItem value="girl">Girl</SelectItem></SelectContent>
 //             </Select>
 //           </div>
-//           <div><Label>Surname (last name)</Label><Input value={surname} onChange={(e) => setSurname(e.target.value)} /></div>
 //           <div><Label>Middle name (optional)</Label><Input value={middle} onChange={(e) => setMiddle(e.target.value)} /></div>
+//           <div><Label>Surname (last name)</Label><Input value={surname} onChange={(e) => setSurname(e.target.value)} /></div>
 //           <label className="flex items-end gap-2 pb-2 text-sm">
 //             <input type="checkbox" className="mb-1" checked={!middleNotFather} onChange={(e) => setMiddleNotFather(!e.target.checked)} disabled={!middle.trim()} />
 //             <span>Is middle name father’s name? <b>{middle.trim() ? (middleNotFather ? "No" : "Yes") : ""}</b></span>
@@ -761,8 +859,8 @@
 //             </p>
 //             {names.names.length > 0 && (
 //               <div className="flex flex-wrap gap-2">
-//                 <Button variant="outline" onClick={() => copy(namesMessage(), "Names message")}><Copy className="w-4 h-4 mr-2" />Copy names message</Button>
-//                 <Button onClick={() => { sendWhatsApp(namesMessage()); void autoStatus("names_shared"); }}><MessageCircle className="w-4 h-4 mr-2" />Open in WhatsApp</Button>
+//                 <Button variant="outline" disabled={reportBusy} onClick={copyNamesWithLink}><Copy className="w-4 h-4 mr-2" />Copy names message</Button>
+//                 <Button disabled={reportBusy} onClick={sendNamesWithLink}>{reportBusy ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : <MessageCircle className="w-4 h-4 mr-2" />}Open in WhatsApp</Button>
 //                 {picked.size > 0 && <Button variant="outline" onClick={addPickedToChosen}>Add {picked.size} ticked to step 4</Button>}
 //                 <Button variant="outline" onClick={downloadReport} disabled={reportBusy}>
 //                   {reportBusy ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : <FileText className="w-4 h-4 mr-2" />}Download report PDF
@@ -779,6 +877,52 @@
 //           <div><Label>Surname (optional)</Label><Input value={surname} onChange={(e) => setSurname(e.target.value)} /></div>
 //           <div><Label>Nick name (optional)</Label><Input value={nickName} onChange={(e) => setNickName(e.target.value)} /></div>
 //           <div className="flex items-end"><Button onClick={runAnalysis}><Sparkles className="w-4 h-4 mr-2" />Check names</Button></div>
+//         </div>
+
+//         <div className="mt-6 space-y-3 rounded-md border p-4">
+//           <div className="font-medium">Nick name generator</div>
+//           <p className="text-xs text-muted-foreground">3 nick names for every name. Claude suggests them; the code re-checks that each one adds up (Chaldean) to one of the selected lucky numbers.</p>
+//           <div className="grid gap-4 md:grid-cols-3">
+//             <div className="md:col-span-2"><Label>Names (comma separated)</Label><Input value={nickNames} onChange={(e) => setNickNames(e.target.value)} placeholder={parseNames(chosenRaw).join(", ") || "e.g. Shanvi, Veedant"} /></div>
+//             <div><Label>Change wanted (optional)</Label><Input value={nickFeedback} onChange={(e) => setNickFeedback(e.target.value)} placeholder="e.g. shorter, ending with u" /></div>
+//           </div>
+//           <div className="flex flex-wrap items-center gap-2 text-sm">
+//             <span className="text-muted-foreground">Lucky numbers:</span>
+//             {(profile?.luckyPool ?? []).length ? (profile?.luckyPool ?? []).map((n) => {
+//               const on = nickNums.length === 0 || nickNums.includes(n);
+//               return (
+//                 <Button key={n} type="button" size="sm" variant={on ? "default" : "outline"}
+//                   onClick={() => setNickNums((cur) => {
+//                     const base = cur.length ? cur : (profile?.luckyPool ?? []);
+//                     const next = base.includes(n) ? base.filter((x) => x !== n) : [...base, n];
+//                     return next.length === (profile?.luckyPool ?? []).length ? [] : next;
+//                   })}>{n}</Button>
+//               );
+//             }) : <span className="text-xs text-muted-foreground">Enter the date of birth in Step 1 to see them.</span>}
+//             <Button onClick={generateNicknames} disabled={nickBusy} className="ml-auto">
+//               {nickBusy ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : <Sparkles className="w-4 h-4 mr-2" />}{nickResults.length ? "Generate again" : "Generate nick names"}
+//             </Button>
+//           </div>
+//           {nickResults.length > 0 && (
+//             <div className="space-y-3">
+//               {nickResults.map((r) => (
+//                 <div key={r.name} className="rounded-md border p-3">
+//                   <div className="mb-2 text-sm font-medium">{r.name}</div>
+//                   <div className="grid gap-2 md:grid-cols-3">
+//                     {r.nicknames.map((n) => (
+//                       <div key={n.name} className="flex items-center justify-between gap-2 rounded-md border p-2">
+//                         <div className="font-medium">{n.name} <span className="text-xs text-muted-foreground">({n.total} → {n.number})</span></div>
+//                         <Button size="sm" variant={nickName === n.name ? "default" : "outline"} onClick={() => setNickName(n.name)}>{nickName === n.name ? "Selected" : "Use"}</Button>
+//                       </div>
+//                     ))}
+//                     {r.nicknames.length === 0 && <span className="text-xs text-muted-foreground">No verified nick name found. Press Generate again.</span>}
+//                   </div>
+//                 </div>
+//               ))}
+//               <span className="text-xs text-muted-foreground">AI cost for nick names: about ${nickCost.toFixed(4)} (₹{(nickCost * 90).toFixed(2)})</span>
+//             </div>
+//           )}
+//           {nickNote && <p className="text-xs text-amber-700">{nickNote}</p>}
 //         </div>
 //       </AdminPage>
 
@@ -842,14 +986,13 @@
 //           nickName={nickName}
 //           sendWhatsApp={sendWhatsApp}
 //           onSent={() => { void autoStatus("report_shared"); }}
+//           onBeforeLeave={saveNow}
 //         />
 //       </AdminPage>
 //       </TabsContent>
 //     </Tabs>
 //   );
 // }
-
-
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Copy, Download, FileText, Image as ImageIcon, Loader2, MessageCircle, RefreshCw, Sparkles, TriangleAlert } from "lucide-react";
@@ -860,6 +1003,7 @@ import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { DropdownMenu, DropdownMenuCheckboxItem, DropdownMenuContent, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { useToast } from "@/hooks/use-toast";
 import { supabase } from "@/integrations/supabase/client";
 import { calculateSwar, type SwarResult } from "@/lib/swar/swarCalculator";
@@ -1039,6 +1183,18 @@ export default function SwarCalculatorModule() {
   const [middle, setMiddle] = useState("");
   const [middleNotFather, setMiddleNotFather] = useState(false);
   const [preference, setPreference] = useState("");
+  // Name styles the customer can pick on the website order form (edit this list to add / remove styles).
+  const NAME_STYLES = ["Sanskrit/Vedic", "Modern", "Mix of All"];
+  const MAX_STYLES = 2;
+  // preference text = "Style: A, B. <parents' notes>"; the styles are picked from the dropdown, the notes stay free text.
+  const prefStyles = (/^Style:\s*([^.]*)\./.exec(preference)?.[1] ?? "").split(",").map((x) => x.trim()).filter(Boolean);
+  const prefNotes = preference.replace(/^Style:[^.]*\.\s*/, "");
+  const composePref = (styles: string[], notes: string) => `${styles.length ? `Style: ${styles.join(", ")}.` : ""}${styles.length && notes ? " " : ""}${notes}`;
+  const toggleStyle = (name: string) => {
+    if (prefStyles.includes(name)) { setPreference(composePref(prefStyles.filter((x) => x !== name), prefNotes)); return; }
+    if (prefStyles.length >= MAX_STYLES) { toast({ title: `Select up to ${MAX_STYLES} styles`, description: "Untick one first.", variant: "destructive" }); return; }
+    setPreference(composePref([...prefStyles, name], prefNotes));
+  };
   const [reportBusy, setReportBusy] = useState(false);
   const [reportUrl, setReportUrl] = useState("");
   // Package bought (decides how many name slots the report has) + order lookup
@@ -1601,7 +1757,22 @@ export default function SwarCalculatorModule() {
               <SelectContent>{[1,2,3,4,5,6,7,8,9].map((n) => <SelectItem key={n} value={String(n)}>{n}</SelectItem>)}</SelectContent>
             </Select>
           </div>
-          <div><Label>Name preference (optional)</Label><Input value={preference} onChange={(e) => setPreference(e.target.value)} /></div>
+          <div>
+            <Label>Name preference (optional)</Label>
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button type="button" variant="outline" className="w-full justify-between font-normal">
+                  <span className="truncate">{prefStyles.length ? prefStyles.join(", ") : "Select name style (up to 2)"}</span>
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="start">
+                {NAME_STYLES.map((o) => (
+                  <DropdownMenuCheckboxItem key={o} checked={prefStyles.includes(o)} onSelect={(e) => e.preventDefault()} onCheckedChange={() => toggleStyle(o)}>{o}</DropdownMenuCheckboxItem>
+                ))}
+              </DropdownMenuContent>
+            </DropdownMenu>
+            <Input className="mt-2" value={prefNotes} onChange={(e) => setPreference(composePref(prefStyles, e.target.value))} placeholder="Parents' notes, e.g. Bengali touch" />
+          </div>
           <div className="flex items-end">
             <Button onClick={() => generate("fresh")} disabled={loading} className="w-full">
               {loading ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : <Sparkles className="w-4 h-4 mr-2" />}Generate names
@@ -1842,3 +2013,4 @@ export default function SwarCalculatorModule() {
     </Tabs>
   );
 }
+
