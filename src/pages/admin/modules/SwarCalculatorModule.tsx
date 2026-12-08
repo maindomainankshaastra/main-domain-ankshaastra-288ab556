@@ -1003,6 +1003,7 @@ import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { CHALDEAN } from "@/lib/swar/chaldean";
 import { DropdownMenu, DropdownMenuCheckboxItem, DropdownMenuContent, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { useToast } from "@/hooks/use-toast";
 import { supabase } from "@/integrations/supabase/client";
@@ -1517,6 +1518,15 @@ export default function SwarCalculatorModule() {
     const total = chaldeanRawSum(`${name} ${surnameText}`);
     return reduceToSingleDigit(total);
   };
+  /** "total → number" of the name together with the surname, e.g. "45 → 9"; "–" when no surname was entered. */
+  const fullText = (name: string): string => {
+    if (!surnameText || !name) return "–";
+    const total = chaldeanRawSum(`${name} ${surnameText}`);
+    return total ? `${total} → ${reduceToSingleDigit(total)}` : "–";
+  };
+  const capName = (n: string) => n.trim().split(/\s+/).map((w) => w.charAt(0).toUpperCase() + w.slice(1).toLowerCase()).join(" ");
+  // Chaldean letter chart: 1 -> A I J Q Y ...
+  const chaldeanChart = Object.entries(CHALDEAN).reduce<Record<number, string[]>>((acc, [l, v]) => { (acc[v] ||= []).push(l); return acc; }, {});
 
   /**
    * Builds the names report PDF, uploads it and returns its public link (also kept in reportUrl).
@@ -1531,11 +1541,11 @@ export default function SwarCalculatorModule() {
       // pressed yet, the names typed in Step 4 are analysed now, so the page is never left empty by mistake.
       const source = analysis ?? (dob ? parseNames(chosenRaw).map((n) => summariseName(dob, n, surnameText, targetNo)) : []);
       const analysisRows: AnalysisRow[] = source.map((a) => ({
-        name: a.name,
+        name: capName(a.name),
         firstNo: a.error ? "-" : a.number,
         fullNo: fullNumber(a.name) ?? "-",
         suitability: a.error ? "-" : SUITABILITY[a.grade],
-        corrected: correctedOf(a) || undefined,
+        corrected: correctedOf(a) ? capName(correctedOf(a)) : undefined,
       }));
       const bytes = await generateNameFinderReport({
         dob, time, place, gender: gender as Gender,
@@ -1906,6 +1916,16 @@ export default function SwarCalculatorModule() {
           <div className="flex items-end"><Button onClick={runAnalysis}><Sparkles className="w-4 h-4 mr-2" />Check names</Button></div>
         </div>
 
+        <div className="mt-4 rounded-md border p-3">
+          <div className="mb-2 text-sm font-medium">Chaldean name number chart</div>
+          <div className="flex flex-wrap gap-2 text-sm">
+            {Object.entries(chaldeanChart).map(([v, letters]) => (
+              <div key={v} className="rounded-md border px-3 py-1"><b className="mr-2">{v}</b>{letters.join(" ")}</div>
+            ))}
+          </div>
+          <p className="mt-2 text-xs text-muted-foreground">Add the numbers of all the letters, then reduce to a single digit (there is no 9 in the chart).</p>
+        </div>
+
         <div className="mt-6">
         {!analysis ? (
           <p className="text-sm text-muted-foreground">Enter the customer’s names above and press “Check names”.</p>
@@ -1915,8 +1935,8 @@ export default function SwarCalculatorModule() {
               <table className="w-full text-sm">
                 <thead className="bg-muted/50 text-left">
                   <tr>
-                    <th className="p-2">Name</th><th className="p-2">Total → No.</th><th className="p-2">Suitability</th>
-                    <th className="p-2">Corrected spelling</th><th className="p-2">Corrected total → No.</th>
+                    <th className="p-2">Name</th><th className="p-2">Total → No.</th><th className="p-2">With surname → No.</th><th className="p-2">Suitability</th>
+                    <th className="p-2">Corrected spelling</th><th className="p-2">Corrected total → No.</th><th className="p-2">Corrected with surname → No.</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -1925,10 +1945,11 @@ export default function SwarCalculatorModule() {
                     const cn = corrected ? numberOfName(corrected) : null;
                     return (
                       <tr key={r.name} className="border-t">
-                        <td className="p-2 font-medium">{r.name}</td>
-                        {r.error ? <td className="p-2 text-destructive" colSpan={4}>{r.error}</td> : (
+                        <td className="p-2 font-medium">{capName(r.name)}</td>
+                        {r.error ? <td className="p-2 text-destructive" colSpan={6}>{r.error}</td> : (
                           <>
                             <td className="p-2">{r.total} → {r.number}</td>
+                            <td className="p-2">{fullText(r.name)}</td>
                             <td className={`p-2 font-medium ${r.grade === "good" ? "text-green-700" : r.grade === "ok" ? "text-amber-700" : "text-red-700"}`}>{SUITABILITY[r.grade]}</td>
                             <td className="p-2">
                               {r.ok ? "–" : (
@@ -1939,6 +1960,7 @@ export default function SwarCalculatorModule() {
                               )}
                             </td>
                             <td className="p-2">{cn ? `${cn.total} → ${cn.number}` : "–"}</td>
+                            <td className="p-2">{corrected ? fullText(corrected) : "–"}</td>
                           </>
                         )}
                       </tr>
@@ -2012,7 +2034,7 @@ export default function SwarCalculatorModule() {
           caseId={caseId} orderId={orderId} tier={pkg.tier}
           dob={dob} phone={phone} gender={gender}
           surname={surname} middle={middle} middleNotFather={middleNotFather}
-          chosenNames={parseNames(chosenRaw)}
+          chosenNames={parseNames(chosenRaw).map((n) => { const row = analysis?.find((a) => a.name === n); return capName((row ? correctedOf(row) : "") || n); })}
           nickName={nickName}
           sendWhatsApp={sendWhatsApp}
           onSent={() => { void autoStatus("report_shared"); }}
