@@ -1,4 +1,4 @@
-import { getUserFromAuthHeader, hasModuleAccess } from '../lib/auth-api.js';
+import { getUserFromAuthHeader, hasReportAccess } from '../lib/auth-api.js';
 import { getSupabaseAdmin } from '../lib/supabase-admin.js';
 import { sendEmail } from '../lib/email-engine.js';
 import { wrapEmailLayout } from '../lib/templates/email-layout.js';
