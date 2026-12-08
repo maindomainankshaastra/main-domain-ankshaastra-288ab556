@@ -1954,7 +1954,7 @@ export default function SwarCalculatorModule() {
                             <td className="p-2">
                               {r.ok ? "–" : (
                                 <Input
-                                  className="h-8 w-44" value={correctionEdits[r.name] ?? r.corrected?.name ?? ""} placeholder={targetNo ? `no spelling gives ${targetNo}` : "no correction found"}
+                                  className="h-8 w-44" value={correctionEdits[r.name] ?? r.corrected?.name ?? ""} placeholder={targetNo ? (r.number === targetNo ? `already ${targetNo}, no better spelling found` : `no spelling gives ${targetNo}`) : "no correction found"}
                                   onChange={(e) => setCorrectionEdits((m) => ({ ...m, [r.name]: e.target.value }))}
                                 />
                               )}
