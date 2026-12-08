@@ -964,6 +964,7 @@ const navSections: NavSection[] = [
       
       { to: "/admin/reports", label: "Reports", icon: ScanSearch, module: "name-check-reports" },
             { to: "/admin/swar-calculator", label: "Swar & Names", icon: Sparkles, module: "name-check-reports" },
+     { to: "/admin/name-correction-calculator", label: "Name Correction", icon: Sparkles, module: "name-check-reports" },
       { to: "/admin/c-section-calculator", label: "C-Section Dates", icon: CalendarCheck, module: "name-check-reports" },
       { to: "/admin/team", label: "Team Management", icon: UserCog, module: "team", adminOnly: true },
       // Audit Logs — accountability/security log. adminOnly: true means the
