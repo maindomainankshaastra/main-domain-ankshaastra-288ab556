@@ -1899,15 +1899,67 @@ export default function SwarCalculatorModule() {
         )}
       </AdminPage>
 
-      <AdminPage title="Step 4 · Customer’s chosen names" description="Customer replied with their top names (even ones that were not in your list). Enter them and check every name against the DOB.">
-        <div className="grid gap-4 md:grid-cols-[1fr_200px_200px_auto]">
+      <AdminPage title="Step 4 · Customer’s chosen names and analysis" description="Customer replied with their top names (even ones that were not in your list). Enter them and check every name against the DOB. The analysis below fills the “Analysis of name options” page of the report and is not sent to the customer.">
+        <div className="grid gap-4 md:grid-cols-[1fr_200px_auto]">
           <div><Label>Names (comma or new line)</Label><Textarea rows={3} value={chosenRaw} onChange={(e) => setChosenRaw(e.target.value)} /></div>
           <div><Label>Surname (optional)</Label><Input value={surname} onChange={(e) => setSurname(e.target.value)} /></div>
-          <div><Label>Nick name (optional)</Label><Input value={nickName} onChange={(e) => setNickName(e.target.value)} /></div>
           <div className="flex items-end"><Button onClick={runAnalysis}><Sparkles className="w-4 h-4 mr-2" />Check names</Button></div>
         </div>
 
-        <div className="mt-6 space-y-3 rounded-md border p-4">
+        <div className="mt-6">
+        {!analysis ? (
+          <p className="text-sm text-muted-foreground">Enter the customer’s names above and press “Check names”.</p>
+        ) : (
+          <div className="space-y-2">
+            <div className="overflow-x-auto rounded-md border">
+              <table className="w-full text-sm">
+                <thead className="bg-muted/50 text-left">
+                  <tr>
+                    <th className="p-2">Name</th><th className="p-2">Total → No.</th><th className="p-2">Suitability</th>
+                    <th className="p-2">Corrected spelling</th><th className="p-2">Corrected total → No.</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {analysis.map((r) => {
+                    const corrected = correctedOf(r);
+                    const cn = corrected ? numberOfName(corrected) : null;
+                    return (
+                      <tr key={r.name} className="border-t">
+                        <td className="p-2 font-medium">{r.name}</td>
+                        {r.error ? <td className="p-2 text-destructive" colSpan={4}>{r.error}</td> : (
+                          <>
+                            <td className="p-2">{r.total} → {r.number}</td>
+                            <td className={`p-2 font-medium ${r.grade === "good" ? "text-green-700" : r.grade === "ok" ? "text-amber-700" : "text-red-700"}`}>{SUITABILITY[r.grade]}</td>
+                            <td className="p-2">
+                              {r.ok ? "–" : (
+                                <Input
+                                  className="h-8 w-44" value={correctionEdits[r.name] ?? r.corrected?.name ?? ""} placeholder={targetNo ? `no spelling gives ${targetNo}` : "no correction found"}
+                                  onChange={(e) => setCorrectionEdits((m) => ({ ...m, [r.name]: e.target.value }))}
+                                />
+                              )}
+                            </td>
+                            <td className="p-2">{cn ? `${cn.total} → ${cn.number}` : "–"}</td>
+                          </>
+                        )}
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+            <p className="text-xs text-muted-foreground">
+              A corrected spelling is offered for every name that is not “Yes”. It only repeats letters the name already has (one or two letters
+              doubled). {targetNo ? <>It is aimed at first-name number <b>{targetNo}</b>{selectedRow ? <> (→ full {selectedRow.total})</> : null}, the combination selected in Step 3; press another combination there and this table changes. </> : null}
+              You can type your own spelling in the box; the report uses what is shown here.
+            </p>
+          </div>
+        )}
+        </div>
+      </AdminPage>
+
+      <AdminPage title="Step 5 · Nick name generator" description="3 nick names for every name, on the lucky numbers. The nick name you pick goes to the final report.">
+        <div className="mb-4 max-w-sm"><Label>Nick name for the report (optional)</Label><Input value={nickName} onChange={(e) => setNickName(e.target.value)} /></div>
+        <div className="space-y-3 rounded-md border p-4">
           <div className="font-medium">Nick name generator</div>
           <p className="text-xs text-muted-foreground">3 nick names for every name. Claude suggests them; the code re-checks that each one adds up (Chaldean) to one of the selected lucky numbers.</p>
           <div className="grid gap-4 md:grid-cols-3">
@@ -1954,56 +2006,6 @@ export default function SwarCalculatorModule() {
         </div>
       </AdminPage>
 
-      <AdminPage title="Step 5 · Analysis of the customer’s names" description="Taken from the names in Step 4 and the details of this case. It fills the “Analysis of name options” page of the report and is not sent to the customer.">
-        {!analysis ? (
-          <p className="text-sm text-muted-foreground">Enter the customer’s names in step 4 and press “Check names”.</p>
-        ) : (
-          <div className="space-y-2">
-            <div className="overflow-x-auto rounded-md border">
-              <table className="w-full text-sm">
-                <thead className="bg-muted/50 text-left">
-                  <tr>
-                    <th className="p-2">Name</th><th className="p-2">Total → No.</th><th className="p-2">Suitability</th>
-                    <th className="p-2">Corrected spelling</th><th className="p-2">Corrected total → No.</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {analysis.map((r) => {
-                    const corrected = correctedOf(r);
-                    const cn = corrected ? numberOfName(corrected) : null;
-                    return (
-                      <tr key={r.name} className="border-t">
-                        <td className="p-2 font-medium">{r.name}</td>
-                        {r.error ? <td className="p-2 text-destructive" colSpan={4}>{r.error}</td> : (
-                          <>
-                            <td className="p-2">{r.total} → {r.number}</td>
-                            <td className={`p-2 font-medium ${r.grade === "good" ? "text-green-700" : r.grade === "ok" ? "text-amber-700" : "text-red-700"}`}>{SUITABILITY[r.grade]}</td>
-                            <td className="p-2">
-                              {r.ok ? "–" : (
-                                <Input
-                                  className="h-8 w-44" value={correctionEdits[r.name] ?? r.corrected?.name ?? ""} placeholder={targetNo ? `no spelling gives ${targetNo}` : "no correction found"}
-                                  onChange={(e) => setCorrectionEdits((m) => ({ ...m, [r.name]: e.target.value }))}
-                                />
-                              )}
-                            </td>
-                            <td className="p-2">{cn ? `${cn.total} → ${cn.number}` : "–"}</td>
-                          </>
-                        )}
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            </div>
-            <p className="text-xs text-muted-foreground">
-              A corrected spelling is offered for every name that is not “Yes”. It only repeats letters the name already has (one or two letters
-              doubled). {targetNo ? <>It is aimed at first-name number <b>{targetNo}</b>{selectedRow ? <> (→ full {selectedRow.total})</> : null}, the combination selected in Step 3; press another combination there and this table changes. </> : null}
-              You can type your own spelling in the box; the report uses what is shown here.
-            </p>
-          </div>
-        )}
-      </AdminPage>
-
       <AdminPage title="Step 6 · Final report" description="When the customer confirms the final name(s), create the Perfect / Complete report from here. Sending its link marks the case Final Report Shared.">
         <SwarFinalReport
           key={`${caseId ?? "none"}|${orderId ?? ""}`}
@@ -2021,5 +2023,4 @@ export default function SwarCalculatorModule() {
     </Tabs>
   );
 }
-
 
