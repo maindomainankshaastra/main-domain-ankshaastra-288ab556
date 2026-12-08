@@ -7143,7 +7143,7 @@ export default function CompleteBabyBlueprintReports() {
   const openEmailDialog = (r: BabyReportRow) => {
     setEmailTarget(r);
     setEmailTo(r.email || "");
-    setEmailSubject(`Your Complete Baby Blueprint Report — ${r.report_id}`);
+        setEmailSubject(buildDownloadFilename(r).replace(/\.pdf$/i, ""));
     setEmailMessage(
       "Namaste, 🙏\n\nPlease find attached the Complete Baby Blueprint Report prepared based on the baby's Date of Birth and numerology analysis.\n\nIt shares the recommended name options and what each of them brings to your child's life.\n\nKindly review it at your convenience.\n\nIf you would like the report to be explained over a phone call, you may request the same.\n\nWarm Regards,\nAnkshaastra – Empower Your Name",
     );
