@@ -229,6 +229,7 @@ const PerfectBabyNameReports = lazy(() => import("./pages/admin/modules/PerfectB
      const CompleteBabyBlueprintReports = lazy(() => import("./pages/admin/modules/CompleteBabyBlueprintReports"));
 const AuditLogsModule = lazy(() => import("./pages/admin/modules/AuditLogsModule"));
 const SwarCalculatorModule = lazy(() => import("./pages/admin/modules/SwarCalculatorModule"));
+const NameCorrectionCalculatorModule = lazy(() => import("./pages/admin/modules/NameCorrectionCalculatorModule"));
 const CSectionCalculatorModule = lazy(() => import("./pages/admin/modules/CSectionCalculatorModule"));
 
 const queryClient = new QueryClient();
@@ -319,6 +320,7 @@ const App = () => (
                   any log data, even though they can reach this route. */}
               <Route path="audit-logs" element={<AuditLogsModule />} />
                                <Route path="swar-calculator" element={<SwarCalculatorModule />} />
+                        <Route path="name-correction-calculator" element={<NameCorrectionCalculatorModule />} />
                                <Route path="c-section-calculator" element={<CSectionCalculatorModule />} />
             </Route>
             <Route path="*" element={<NotFound />} />
