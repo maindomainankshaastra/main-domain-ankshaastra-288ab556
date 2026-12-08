@@ -1183,8 +1183,16 @@ export default function SwarCalculatorModule() {
   const [middle, setMiddle] = useState("");
   const [middleNotFather, setMiddleNotFather] = useState(false);
   const [preference, setPreference] = useState("");
-  // Name styles the customer can pick on the website order form (edit this list to add / remove styles).
-  const NAME_STYLES = ["Sanskrit/Vedic", "Modern", "Mix of All"];
+  // Same list as the Empower order form (NAME_STYLE_OPTIONS in OrderFormSection.tsx); the customer can pick up to 2.
+  const NAME_STYLES = [
+    "Modern/Contemporary",
+    "Traditional/Classical",
+    "Sanskrit/Vedic",
+    "Mythological/Diety Connected",
+    "International/GenBeta Style",
+    "Regional/Marathi",
+    "Mix of All",
+  ];
   const MAX_STYLES = 2;
   // preference text = "Style: A, B. <parents' notes>"; the styles are picked from the dropdown, the notes stay free text.
   const prefStyles = (/^Style:\s*([^.]*)\./.exec(preference)?.[1] ?? "").split(",").map((x) => x.trim()).filter(Boolean);
@@ -2013,4 +2021,5 @@ export default function SwarCalculatorModule() {
     </Tabs>
   );
 }
+
 
