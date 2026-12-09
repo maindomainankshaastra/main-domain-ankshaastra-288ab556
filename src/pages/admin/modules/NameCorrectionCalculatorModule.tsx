@@ -34,6 +34,18 @@ const isoOf = (y: string, m: string | number, d: string | number) => {
 };
 /** Reads many date styles: 1990-05-12, 12/05/1990 (day first, as in India), 12 May 1990, May 12, 1990, 12-May-1990. */
 const toIso = (v: unknown): string => {
+  if (v && typeof v === "object") {
+    if (Array.isArray(v)) return v.length >= 3 ? (String(v[0]).length === 4 ? isoOf(String(v[0]), v[1], v[2]) : isoOf(String(v[2]), v[1], v[0])) : "";
+    const o = v as Record<string, any>;
+    const pick = (...ks: string[]) => { for (const k of ks) { if (o[k] !== undefined && o[k] !== null && o[k] !== "") return o[k]; } return undefined; };
+    const y = pick("year", "y", "yyyy", "yy"), mo = pick("month", "m", "mm"), d = pick("day", "d", "dd", "date");
+    if (y !== undefined && mo !== undefined && d !== undefined) {
+      const mNum = /^\d+$/.test(String(mo)) ? Number(mo) : MONTHS.indexOf(String(mo).slice(0, 3).toLowerCase()) + 1;
+      return mNum ? isoOf(String(y), mNum, String(d)) : "";
+    }
+    for (const k of ["iso", "value", "date", "dob", "full", "formatted"]) { const r = toIso(o[k]); if (r) return r; }
+    return "";
+  }
   const s = String(v ?? "").trim();
   if (!s) return "";
   let m = /^(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})/.exec(s);
@@ -52,12 +64,12 @@ const findDob = (...objs: Record<string, any>[]): { iso: string; raw: string } =
   const keys = ["dob", "dateOfBirth", "birthDate", "person1Dob", "childDob"];
   for (const o of objs) {
     if (!o || typeof o !== "object") continue;
-    for (const k of keys) { const v = o[k]; if (v) { raw = raw || String(v); const iso = toIso(v); if (iso) return { iso, raw: String(v) }; } }
+    for (const k of keys) { const v = o[k]; if (v) { const txt = typeof v === "object" ? JSON.stringify(v) : String(v); raw = raw || txt; const iso = toIso(v); if (iso) return { iso, raw: txt }; } }
   }
   for (const o of objs) {
     if (!o || typeof o !== "object") continue;
     for (const [k, v] of Object.entries(o)) {
-      if (/dob|birth/i.test(k) && !/time|place|tob|pob/i.test(k) && typeof v !== "object" && v) { raw = raw || String(v); const iso = toIso(v); if (iso) return { iso, raw: String(v) }; }
+      if (/dob|birth/i.test(k) && !/time|place|tob|pob/i.test(k) && v) { const txt = typeof v === "object" ? JSON.stringify(v) : String(v); raw = raw || txt; const iso = toIso(v); if (iso) return { iso, raw: txt }; }
     }
   }
   return { iso: "", raw };
@@ -123,7 +135,7 @@ export default function NameCorrectionCalculatorModule() {
     setGender(/^(f|girl|female)/.test(g) ? "Female" : /^(m|boy|male)/.test(g) ? "Male" : "");
     setEmail(String(snap.email ?? s.email ?? "").trim());
     setPhone(String(snap.whatsapp ?? s.whatsapp ?? snap.mobile ?? o.customer_phone ?? "").trim());
-    setResults([]); setEdits({}); setOpt1(""); setOpt2("");
+    setResults([]); setEdits({}); setOpt1(""); setOpt2(""); setOpt1Touched(false); setOpt2Touched(false); setOpt2Na(false);
     toast(found.iso
       ? { title: "Order loaded", description: o.customer_name || "Customer details filled from the order." }
       : { title: "Order loaded, but the date of birth is missing", description: found.raw ? `The order has “${found.raw}”, which could not be read. Enter the date of birth by hand.` : "This order has no date of birth. Enter it by hand.", variant: "destructive" });
@@ -170,6 +182,8 @@ export default function NameCorrectionCalculatorModule() {
   const [edits, setEdits] = useState<Record<string, string>>({});
   const [opt1, setOpt1] = useState("");
   const [opt2, setOpt2] = useState("");
+  const [opt1Touched, setOpt1Touched] = useState(false);   // typed / chosen by hand: Check names then leaves it alone
+  const [opt2Touched, setOpt2Touched] = useState(false);
   const [opt2Na, setOpt2Na] = useState(false);
   const [preference, setPreference] = useState<NameCorrectionPreference>("na");
 
@@ -186,7 +200,15 @@ export default function NameCorrectionCalculatorModule() {
     if (!dob) { toast({ title: "Date of birth missing", description: "Fill Step 1 first.", variant: "destructive" }); return; }
     if (!list.length) { toast({ title: "Enter the customer's names first", variant: "destructive" }); return; }
     setEdits({});
-    setResults(list.map((n) => summariseName(dob, n, surnameText, targetNo)));
+    const rows = list.map((n) => summariseName(dob, n, surnameText, targetNo));
+    setResults(rows);
+    // Step 3 fills itself: the first checked name becomes Option 1, the second Option 2 (the corrected spelling when there is one).
+    const asOption = (r: NameSummary) => fullOption(capName(r.corrected?.name || r.name));
+    if (!opt1Touched && rows[0] && !rows[0].error) setOpt1(asOption(rows[0]));
+    if (!opt2Touched) {
+      if (rows[1] && !rows[1].error) { setOpt2Na(false); setOpt2(asOption(rows[1])); }
+      else if (rows.length === 1) { setOpt2(""); setOpt2Na(true); }
+    }
   };
   const correctedOf = (r: NameSummary) => (r.name in edits ? edits[r.name].trim() : r.corrected?.name ?? "");
 
@@ -365,8 +387,8 @@ export default function NameCorrectionCalculatorModule() {
                       )}
                       <td className="p-2">
                         <div className="flex gap-1">
-                          <Button size="sm" variant="outline" onClick={() => setOpt1(fullOption(capName(corrected || r.name)))}>Option 1</Button>
-                          <Button size="sm" variant="outline" onClick={() => { setOpt2Na(false); setOpt2(fullOption(capName(corrected || r.name))); }}>Option 2</Button>
+                          <Button size="sm" variant="outline" onClick={() => { setOpt1Touched(true); setOpt1(fullOption(capName(corrected || r.name))); }}>Option 1</Button>
+                          <Button size="sm" variant="outline" onClick={() => { setOpt2Touched(true); setOpt2Na(false); setOpt2(fullOption(capName(corrected || r.name))); }}>Option 2</Button>
                         </div>
                       </td>
                     </tr>
@@ -380,9 +402,17 @@ export default function NameCorrectionCalculatorModule() {
       </AdminPage>
 
       <AdminPage title="Step 3 · Final report" description="Creates the Name Correction report from the details above. Generate its PDF from Name Correction Reports.">
+        <div className="mb-4 rounded-md border bg-muted/30 p-3 text-sm">
+          <div className="mb-1 font-medium">Report will be created for</div>
+          <div className="text-muted-foreground">
+            {currentFullName || "–"} · DOB {dob || "–"} · {gender || "gender –"} · {email || "email –"} · {phone || "phone –"}
+            {fatherName ? ` · Father: ${fatherName}` : ""}
+          </div>
+          <p className="mt-1 text-xs text-muted-foreground">These come from Step 1. Option 1 and Option 2 fill themselves from the names checked in Step 2 (first name = Option 1, second = Option 2); you can still change them.</p>
+        </div>
         <div className="grid gap-4 md:grid-cols-3">
-          <div><Label>Option 1 name (full name)</Label><Input value={opt1} onChange={(e) => setOpt1(e.target.value)} /></div>
-          <div><Label>Option 2 name (full name)</Label><Input value={opt2} disabled={opt2Na} onChange={(e) => setOpt2(e.target.value)} /></div>
+          <div><Label>Option 1 name (full name)</Label><Input value={opt1} onChange={(e) => { setOpt1Touched(true); setOpt1(e.target.value); }} /></div>
+          <div><Label>Option 2 name (full name)</Label><Input value={opt2} disabled={opt2Na} onChange={(e) => { setOpt2Touched(true); setOpt2(e.target.value); }} /></div>
           <div>
             <Label>Preference</Label>
             <Select value={opt2Na ? "na" : preference} onValueChange={(v) => setPreference(v as NameCorrectionPreference)} disabled={opt2Na}>
