@@ -479,7 +479,7 @@ export async function buildNameFinderReport(
       doc.embedFont(af.cinzelBold, { subset: true }), doc.embedFont(af.quicksandBold, { subset: true }), doc.embedFont(af.quicksandRegular, { subset: true }),
     ]);
     const titleReg = af.cinzelRegular ? await doc.embedFont(af.cinzelRegular, { subset: true }) : title;
-    const foot = af.cardo ? await doc.embedFont(af.cardo, { subset: true }) : reg;
+    const foot = af.cardo ? await doc.embedFont(af.cardo, { subset: false }) : reg;
     f = { title, titleReg, bold, reg, foot };
   } else {
     // No custom fonts available (tests / missing files): standard fonts keep the layout readable.
