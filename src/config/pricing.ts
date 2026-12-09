@@ -22,6 +22,8 @@ export const pricing = {
     standardOriginal: 7500,
     withBlueprint: 5957,
     withBlueprintOriginal: 15051,
+    withVideoConsultation: 11000,
+    withVideoConsultationOriginal: 14000,
     nameCheck: 373,
     nameCheckOriginal: 1100,
   },

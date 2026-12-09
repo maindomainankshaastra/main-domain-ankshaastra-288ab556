@@ -16,16 +16,27 @@ describe("single Name Check offer", () => {
     expect(resolveServiceDisplay("Name Check 2")).toBeNull();
     expect(resolveServiceDisplay("Name Check 3")).toBeNull();
   });
-  it("keeps all three report presentations aligned with catalog offers", () => {
-    expect(nameReportOffers).toHaveLength(3);
+  it("keeps all four report presentations aligned with catalog offers", () => {
+    expect(nameReportOffers).toHaveLength(4);
     for (const report of nameReportOffers) {
       expect(nameCorrectionPackages.find(pkg => pkg.serviceTitle === report.serviceTitle)).toBeDefined();
     }
-    expect(nameReportOffers.map(report => report.delivery)).toEqual(["12–24 Hours", "24–48 Hours", "24–28 Hours"]);
+    expect(nameReportOffers.map(report => report.delivery)).toEqual(["12–24 Hours", "24–48 Hours", "24–28 Hours", "24 Hours + Live Session"]);
   });
   it("aligns the Blueprint price and rating", () => {
     expect(nameCorrectionPackages.find(pkg => pkg.serviceTitle === "Name Correction + Complete Blueprint")).toMatchObject({ name: "Complete Blueprint", formType: "name-correction", price: 5957, originalPrice: 15051 });
-    expect(nameReportOffers[2]).toMatchObject({ title: "Complete Blueprint", rating: "5.0", sold: "8k sold" });
+    expect(nameReportOffers[2]).toMatchObject({ title: "Complete Blueprint", rating: "5.0", sold: "9.8k sold" });
+  });
+  it("uses the approved ratings and sold counts for all four Name Report offers", () => {
+    expect(nameReportOffers.map(({ title, rating, sold }) => [title, rating, sold])).toEqual([
+      ["Name Check", "4.9", "9.7k sold"],
+      ["Name Correction", "5.0", "9.3k sold"],
+      ["Complete Blueprint", "5.0", "9.8k sold"],
+      ["Complete Blueprint + Video Consultation", "5.0", "10k sold"],
+    ]);
+  });
+  it("registers the video consultation package at ₹11,000 against ₹14,000", () => {
+    expect(nameCorrectionPackages.find(pkg => pkg.serviceTitle === "Complete Blueprint + Video Consultation")).toMatchObject({ name: "Complete Blueprint + Video Consultation", formType: "name-correction", price: 11000, originalPrice: 14000 });
   });
   it("treats all Blueprint title variants as a single-person report", () => {
     for (const title of ["Complete Blueprint", "Complete Name Blueprint", "Name Correction + Complete Blueprint"]) {
