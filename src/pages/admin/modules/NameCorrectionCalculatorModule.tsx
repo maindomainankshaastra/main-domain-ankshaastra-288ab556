@@ -1,8 +1,11 @@
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { Loader2, RefreshCw, Sparkles } from "lucide-react";
+import { Loader2, RefreshCw, Sparkles, TriangleAlert } from "lucide-react";
 import { AdminPage } from "@/components/admin/AdminPage";
 import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import { LoShuGrid } from "@/components/admin/LoShuGrid";
+import { buildNameFinderProfile, type Gender } from "@/lib/swar/nameFinder";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
@@ -16,11 +19,7 @@ import { reduceToSingleDigit } from "@/lib/name-check/lo-shu";
 import { parseNames } from "@/lib/swar/nameSteps";
 import { summariseName, SUITABILITY, type NameSummary } from "@/lib/swar/nameCorrection";
 import { isPaidLike } from "@/lib/swar/orderCases";
-import {
-  computeNameCorrectionReportContent,
-  NAME_CORRECTION_PREFERENCE_OPTIONS,
-  type NameCorrectionPreference,
-} from "@/components/NameCorrectionReportGenerator";
+import { NAME_CORRECTION_PREFERENCE_OPTIONS, type NameCorrectionPreference } from "@/components/NameCorrectionReportGenerator";
 
 /**
  * Name Correction calculator: the same idea as the Swar & Names page, but for people who already have a name.
@@ -99,17 +98,22 @@ export default function NameCorrectionCalculatorModule() {
     return (q ? orders.filter((o) => JSON.stringify(o).toLowerCase().includes(q)) : orders).slice(0, 8);
   }, [orders, orderSearch]);
 
-  // ---- Step 2: analysis of the current name (the same rule engine the report uses) ----
+  // ---- Step 2: Mulank / Bhagyank / Kua, surname block, combination table and Lo Shu grid (same engine as the Swar page) ----
   const currentFullName = [first, middle, last].map((x) => x.trim()).filter(Boolean).join(" ");
-  const current = useMemo(() => {
-    if (!first.trim() || !dob) return null;
-    try {
-      return computeNameCorrectionReportContent({
-        customerName: currentFullName, dob, firstName: first.trim(), middleName: middle.trim(), lastName: last.trim(),
-        isMiddleNameFatherHusband: middleIsFather,
-      });
-    } catch { return null; }
-  }, [first, middle, last, middleIsFather, dob, currentFullName]);
+  const profile = useMemo(
+    () => buildNameFinderProfile(dob, (gender === "Female" ? "girl" : "boy") as Gender, last, middle, !middleIsFather),
+    [dob, gender, last, middle, middleIsFather],
+  );
+  const [number, setNumber] = useState("");
+  const targetsKey = profile?.targets.join(",") ?? "";
+  // Keep the number on a target the table allows (only when the targets change, never fights a manual choice).
+  useEffect(() => {
+    if (profile?.targets.length && !profile.targets.includes(Number(number))) setNumber(String(profile.targets[0]));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [targetsKey]);
+  const selectedRow = profile?.table?.find((r) => r.n === Number(number));
+  /** First-name number picked with the "best numbers" buttons: corrected spellings are aimed at this number. */
+  const targetNo = Number(number) || undefined;
 
   // ---- Step 3: the customer's own names are checked (no AI) ----
   const [namesRaw, setNamesRaw] = useState("");
@@ -133,7 +137,7 @@ export default function NameCorrectionCalculatorModule() {
     if (!dob) { toast({ title: "Date of birth missing", description: "Fill Step 1 first.", variant: "destructive" }); return; }
     if (!list.length) { toast({ title: "Enter the customer's names first", variant: "destructive" }); return; }
     setEdits({});
-    setResults(list.map((n) => summariseName(dob, n, surnameText)));
+    setResults(list.map((n) => summariseName(dob, n, surnameText, targetNo)));
   };
   const correctedOf = (r: NameSummary) => (r.name in edits ? edits[r.name].trim() : r.corrected?.name ?? "");
 
@@ -213,23 +217,69 @@ export default function NameCorrectionCalculatorModule() {
         </div>
       </AdminPage>
 
-      <AdminPage title="Step 2 · Analysis of the current name" description="The same calculation the Name Correction report uses for the customer’s present name.">
-        {!current ? (
-          <p className="text-sm text-muted-foreground">Fill the first name and date of birth in Step 1.</p>
-        ) : (
-          <div className="space-y-3">
-            <div className="flex flex-wrap gap-2 text-sm">
-              {[["Mulank", current.mulank], ["Bhagyank", current.bhagyank], ["First name no.", current.firstNameNumber], ["Full name no.", `${current.fullNameCompound} → ${current.fullNameNumber}`]].map(([k, v]) => (
-                <div key={String(k)} className="rounded-md border px-3 py-1"><span className="mr-2 text-muted-foreground">{k}</span><b>{v}</b></div>
-              ))}
-              <div className="rounded-md border px-3 py-1"><span className="mr-2 text-muted-foreground">Verdict</span><b>{String(current.verdict)}</b></div>
+      <AdminPage title="Step 2 · Analysis and customer’s names" description="Numbers of the date of birth, then check the names the customer gave. No AI is used here.">
+        {profile ? (
+          <div className="mb-6 space-y-3 text-sm">
+            <div className="flex flex-wrap items-center gap-2">
+              <Badge variant="outline">Mulank {profile.mulank}</Badge>
+              <Badge variant="outline">Bhagyank {profile.bhagyank}</Badge>
+              <Badge variant="outline">Kua {profile.kua}</Badge>
+              <Badge variant="outline">Lucky numbers: {profile.luckyPool.join(", ") || "-"}</Badge>
+              {profile.surname && <Badge variant="secondary">Surname {profile.surname.text} = {profile.surname.display}</Badge>}
             </div>
-            {current.verdictNote && <p className="text-sm">{current.verdictNote}</p>}
+            <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_260px]">
+              <div className="space-y-3">
+                {profile.table ? (
+                  <>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="text-muted-foreground">Best first-name numbers for this surname:</span>
+                      {profile.targets.length ? profile.targets.map((n) => {
+                        const row = profile.table!.find((r) => r.n === n)!;
+                        return (
+                          <Button key={n} size="sm" variant={number === String(n) ? "default" : "outline"} onClick={() => setNumber(String(n))}>
+                            {row.star ? "★ " : ""}{n} → {row.total}
+                          </Button>
+                        );
+                      }) : <span className="text-red-600">No first-name number works with this surname. See the table below.</span>}
+                    </div>
+                    {selectedRow?.mark === "cross" && (
+                      <div className="flex gap-2 rounded-md border border-red-300 bg-red-50 p-3 text-red-900">
+                        <TriangleAlert className="mt-0.5 h-4 w-4 shrink-0" />Number {selectedRow.n} is crossed: {selectedRow.reason}.
+                      </div>
+                    )}
+                    <details className="rounded-md border p-3">
+                      <summary className="cursor-pointer font-medium">Combination table (first name + surname {profile.surname?.number})</summary>
+                      <table className="mt-3 w-full text-left text-xs md:text-sm">
+                        <thead><tr className="text-muted-foreground"><th className="py-1 pr-2">First</th><th className="pr-2">Full</th><th className="pr-2">Status</th><th>Reason</th></tr></thead>
+                        <tbody>
+                          {profile.table.map((r) => (
+                            <tr key={r.n} className={`border-t ${r.star ? "bg-amber-50" : ""}`}>
+                              <td className="py-1 pr-2 font-medium">{r.n}</td>
+                              <td className="pr-2">{r.total}</td>
+                              <td className="pr-2">{r.mark === "tick" ? (r.star ? "✓ ★" : "✓") : r.mark === "circle" ? "○" : "✗"}</td>
+                              <td className="text-muted-foreground">{r.reason}</td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </details>
+                  </>
+                ) : (
+                  <p className="text-xs text-muted-foreground">
+                    Enter the last name in Step 1 to see which first-name numbers work (first name + surname must stay Friendly). Until then the lucky numbers are used:
+                    {" "}{profile.targets.map((n) => (
+                      <Button key={n} size="sm" className="ml-1" variant={number === String(n) ? "default" : "outline"} onClick={() => setNumber(String(n))}>{n}</Button>
+                    ))}
+                  </p>
+                )}
+              </div>
+              <LoShuGrid dob={dob} />
+            </div>
           </div>
+        ) : (
+          <p className="mb-6 text-xs text-muted-foreground">Enter the date of birth in Step 1 to see Mulank, Bhagyank, Kua and the suggested numbers.</p>
         )}
-      </AdminPage>
 
-      <AdminPage title="Step 3 · Customer’s names and analysis" description="Enter the names the customer gave and check each against the date of birth. No AI is used here.">
         <div className="grid gap-4 md:grid-cols-[1fr_auto]">
           <div><Label>Names (comma or new line)</Label><Textarea value={namesRaw} onChange={(e) => setNamesRaw(e.target.value)} rows={3} /></div>
           <div className="flex items-end"><Button onClick={checkNames}><Sparkles className="mr-2 h-4 w-4" />Check names</Button></div>
@@ -281,7 +331,7 @@ export default function NameCorrectionCalculatorModule() {
         <p className="mt-2 text-xs text-muted-foreground">“Use as” puts the corrected spelling (or the name itself when no correction is needed) into Option 1 / Option 2 below, with the middle and last name added.</p>
       </AdminPage>
 
-      <AdminPage title="Step 4 · Final report" description="Creates the Name Correction report from the details above. Generate its PDF from Name Correction Reports.">
+      <AdminPage title="Step 3 · Final report" description="Creates the Name Correction report from the details above. Generate its PDF from Name Correction Reports.">
         <div className="grid gap-4 md:grid-cols-3">
           <div><Label>Option 1 name (full name)</Label><Input value={opt1} onChange={(e) => setOpt1(e.target.value)} /></div>
           <div><Label>Option 2 name (full name)</Label><Input value={opt2} disabled={opt2Na} onChange={(e) => setOpt2(e.target.value)} /></div>
