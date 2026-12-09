@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
-import { useNavigate } from "react-router-dom";
-import { Loader2, RefreshCw, Sparkles, TriangleAlert } from "lucide-react";
+import { useNavigate, useSearchParams } from "react-router-dom";
+import { Download, Loader2, Sparkles, TriangleAlert } from "lucide-react";
 import { AdminPage } from "@/components/admin/AdminPage";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -18,7 +18,7 @@ import { chaldeanRawSum } from "@/lib/name-check/numerology";
 import { reduceToSingleDigit } from "@/lib/name-check/lo-shu";
 import { parseNames } from "@/lib/swar/nameSteps";
 import { summariseName, SUITABILITY, type NameSummary } from "@/lib/swar/nameCorrection";
-import { isPaidLike } from "@/lib/swar/orderCases";
+import { orderMatchesPhone } from "@/lib/swar/nameFinderPackage";
 import { NAME_CORRECTION_PREFERENCE_OPTIONS, type NameCorrectionPreference } from "@/components/NameCorrectionReportGenerator";
 
 /**
@@ -43,11 +43,12 @@ interface OrderRow { id: string; customer_name?: string; created_at?: string; me
 export default function NameCorrectionCalculatorModule() {
   const { toast } = useToast();
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
 
   // ---- Step 1: customer details (come from the order, every field can be edited) ----
   const [orders, setOrders] = useState<OrderRow[]>([]);
   const [ordersBusy, setOrdersBusy] = useState(false);
-  const [orderSearch, setOrderSearch] = useState("");
+  const [lookup, setLookup] = useState("");
   const [orderId, setOrderId] = useState("");
   const [first, setFirst] = useState("");
   const [middle, setMiddle] = useState("");
@@ -59,20 +60,24 @@ export default function NameCorrectionCalculatorModule() {
   const [email, setEmail] = useState("");
   const [phone, setPhone] = useState("");
 
-  const loadOrders = async () => {
+  /** Swar-style lookup: latest orders, matched by the customer's WhatsApp number (or by name / email text). */
+  const findOrders = async () => {
+    const q = lookup.trim();
+    if (!q) { toast({ title: "Enter the customer's WhatsApp number (or name)", variant: "destructive" }); return; }
+    const isPhone = q.replace(/\D/g, "").length >= 10;
     setOrdersBusy(true);
     try {
-      const { data, error } = await (supabase as any)
-        .from("orders").select("*").ilike("service_title", "name-correction%")
-        .gte("created_at", new Date(Date.now() - 60 * 86400000).toISOString())
-        .order("created_at", { ascending: false }).limit(150);
+      const { data, error } = await (supabase as any).from("orders").select("*").order("created_at", { ascending: false }).limit(400);
       if (error) throw error;
-      setOrders((data ?? []).filter(isPaidLike));
+      const needle = q.toLowerCase();
+      const list = (data ?? []).filter((o: any) => (isPhone ? orderMatchesPhone(o, q) : JSON.stringify(o).toLowerCase().includes(needle)));
+      setOrders(list);
+      if (!list.length) toast({ title: "No order found", description: isPhone ? "No order with this number." : "No order with this name or email.", variant: "destructive" });
+      else if (list.length === 1) pickOrder(list[0]);
     } catch (e: any) {
-      toast({ title: "Could not load orders", description: e?.message, variant: "destructive" });
+      toast({ title: "Could not fetch orders", description: e?.message, variant: "destructive" });
     } finally { setOrdersBusy(false); }
   };
-  useEffect(() => { void loadOrders(); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, []);
 
   const pickOrder = (o: OrderRow) => {
     const meta = (o.metadata ?? {}) as Record<string, any>;
@@ -93,10 +98,23 @@ export default function NameCorrectionCalculatorModule() {
     toast({ title: "Order loaded", description: o.customer_name || "Customer details filled from the order." });
   };
 
-  const shownOrders = useMemo(() => {
-    const q = orderSearch.trim().toLowerCase();
-    return (q ? orders.filter((o) => JSON.stringify(o).toLowerCase().includes(q)) : orders).slice(0, 8);
-  }, [orders, orderSearch]);
+  // Opened from Orders & Bookings ("Open in Name Correction"): load that order and fill Step 1.
+  const orderParam = searchParams.get("order");
+  useEffect(() => {
+    if (!orderParam) return;
+    let cancelled = false;
+    (async () => {
+      for (const client of [supabase as any, legacyDatabase as any]) {
+        try {
+          const { data } = await client.from("orders").select("*").eq("id", orderParam).maybeSingle();
+          if (data && !cancelled) { pickOrder(data as OrderRow); return; }
+        } catch { /* try the next database */ }
+      }
+      if (!cancelled) toast({ title: "Order not found", description: "Could not load that order. Fill the details by hand.", variant: "destructive" });
+    })();
+    return () => { cancelled = true; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [orderParam]);
 
   // ---- Step 2: Mulank / Bhagyank / Kua, surname block, combination table and Lo Shu grid (same engine as the Swar page) ----
   const currentFullName = [first, middle, last].map((x) => x.trim()).filter(Boolean).join(" ");
@@ -179,23 +197,22 @@ export default function NameCorrectionCalculatorModule() {
 
   return (
     <div className="space-y-6">
-      <AdminPage title="Step 1 · Customer details" description="Pick the Name Correction order; the details are filled from it. Every field can still be edited.">
+      <AdminPage title="Step 1 · Customer details" description="Fetch the order to fill the details automatically, or type them by hand. Every field can be edited.">
         <div className="space-y-3">
+          <p className="text-xs text-muted-foreground">Either fetch the order (details fill themselves) or type everything by hand below.</p>
           <div className="flex flex-wrap items-end gap-3">
-            <div className="min-w-[240px] flex-1"><Label>Find order (name, phone, email)</Label><Input value={orderSearch} onChange={(e) => setOrderSearch(e.target.value)} placeholder="Search paid Name Correction orders" /></div>
-            <Button variant="outline" onClick={loadOrders} disabled={ordersBusy}>{ordersBusy ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <RefreshCw className="mr-2 h-4 w-4" />}Refresh</Button>
-          </div>
-          <div className="grid gap-2 md:grid-cols-2">
-            {shownOrders.map((o) => (
-              <div key={o.id} className="flex items-center justify-between gap-2 rounded-md border p-2 text-sm">
-                <div>
-                  <div className="font-medium">{o.customer_name || "—"}</div>
-                  <div className="text-xs text-muted-foreground">{o.service_title} · {o.created_at ? new Date(o.created_at).toLocaleDateString("en-IN") : ""}</div>
-                </div>
-                <Button size="sm" variant={orderId === String(o.id) ? "default" : "outline"} onClick={() => pickOrder(o)}>{orderId === String(o.id) ? "Selected" : "Use"}</Button>
-              </div>
-            ))}
-            {!shownOrders.length && <p className="text-xs text-muted-foreground">{ordersBusy ? "Loading orders…" : "No paid Name Correction order found in the last 60 days. You can also fill the details by hand."}</p>}
+            <div className="min-w-[260px] flex-1"><Label>Customer WhatsApp number (or name)</Label><Input value={lookup} onChange={(e) => setLookup(e.target.value)} placeholder="e.g. 9876543210" onKeyDown={(e) => { if (e.key === "Enter") void findOrders(); }} /></div>
+            <Button type="button" variant="outline" onClick={findOrders} disabled={ordersBusy}>
+              {ordersBusy ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Download className="mr-2 h-4 w-4" />}Fetch order details
+            </Button>
+            {orders.length > 1 && (
+              <Select onValueChange={(id) => { const o = orders.find((x) => String(x.id) === id); if (o) pickOrder(o); }}>
+                <SelectTrigger className="w-80"><SelectValue placeholder={`${orders.length} orders found, pick one`} /></SelectTrigger>
+                <SelectContent>
+                  {orders.map((o) => <SelectItem key={String(o.id)} value={String(o.id)}>{`${o.customer_name || "—"} · ${o.service_title} · ${o.created_at ? new Date(o.created_at).toLocaleDateString("en-IN") : ""}`}</SelectItem>)}
+                </SelectContent>
+              </Select>
+            )}
           </div>
         </div>
         <div className="mt-4 grid gap-4 md:grid-cols-4">
@@ -328,7 +345,7 @@ export default function NameCorrectionCalculatorModule() {
             </table>
           </div>
         )}
-        <p className="mt-2 text-xs text-muted-foreground">“Use as” puts the corrected spelling (or the name itself when no correction is needed) into Option 1 / Option 2 below, with the middle and last name added.</p>
+        {results.length > 0 && <p className="mt-2 text-xs text-muted-foreground">“Use as” puts the corrected spelling (or the name itself when no correction is needed) into Option 1 / Option 2 below, with the middle and last name added.</p>}
       </AdminPage>
 
       <AdminPage title="Step 3 · Final report" description="Creates the Name Correction report from the details above. Generate its PDF from Name Correction Reports.">
