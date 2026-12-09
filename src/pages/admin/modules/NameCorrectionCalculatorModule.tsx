@@ -195,10 +195,16 @@ export default function NameCorrectionCalculatorModule() {
   };
   const chaldeanChart = Object.entries(CHALDEAN).reduce<Record<number, string[]>>((acc, [l, v]) => { (acc[v] ||= []).push(l); return acc; }, {});
 
+  /** The name already entered in Step 1 is analysed on its own, nobody has to type it again. */
+  const currentRow = useMemo(
+    () => (first.trim() && dob ? summariseName(dob, first.trim(), surnameText, targetNo) : null),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [first, dob, surnameText, targetNo],
+  );
   const checkNames = () => {
-    const list = parseNames(namesRaw);
+    const list = parseNames(namesRaw).filter((n) => n.trim().toLowerCase() !== first.trim().toLowerCase());
     if (!dob) { toast({ title: "Date of birth missing", description: "Fill Step 1 first.", variant: "destructive" }); return; }
-    if (!list.length) { toast({ title: "Enter the customer's names first", variant: "destructive" }); return; }
+    if (!list.length) { toast({ title: "Enter the other names to check", description: "The current name from Step 1 is already shown in the table.", variant: "destructive" }); return; }
     setEdits({});
     const rows = list.map((n) => summariseName(dob, n, surnameText, targetNo));
     setResults(rows);
@@ -212,19 +218,30 @@ export default function NameCorrectionCalculatorModule() {
   };
   const correctedOf = (r: NameSummary) => (r.name in edits ? edits[r.name].trim() : r.corrected?.name ?? "");
 
+  // Nothing typed yet: when the current name has a corrected spelling, it becomes Option 1.
+  useEffect(() => {
+    const c = currentRow?.corrected?.name;
+    if (c && !opt1Touched && results.length === 0) setOpt1(fullOption(capName(c)));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [currentRow?.corrected?.name, results.length]);
+
   /** Option boxes hold the full name in one box (new first name + middle + last name), as the report expects. */
   const fullOption = (firstName: string) => [firstName, middle, last].map((x) => x.trim()).filter(Boolean).join(" ");
 
   // ---- Step 4: create the report ----
   const [creating, setCreating] = useState(false);
+  const [reportType, setReportType] = useState<"name-correction" | "complete-blueprint">("name-correction");
+  const [firstAlphabet, setFirstAlphabet] = useState("");
   const createReport = async () => {
     if (!first.trim() || !email.trim() || !dob) { toast({ title: "Missing details", description: "First name, email and date of birth are required.", variant: "destructive" }); return; }
     if (!opt1.trim()) { toast({ title: "Option 1 name is required", variant: "destructive" }); return; }
     if (!opt2Na && !opt2.trim()) { toast({ title: "Enter the Option 2 name, or tick NA", variant: "destructive" }); return; }
+    const alphabet = (firstAlphabet || opt1.trim().charAt(0)).toUpperCase().replace(/[^A-Z]/g, "").slice(0, 1);
+    if (reportType === "complete-blueprint" && !alphabet) { toast({ title: "First alphabet is required", description: "Enter the starting letter of the new name.", variant: "destructive" }); return; }
+    if (reportType === "complete-blueprint" && !gender) { toast({ title: "Gender is required for this report", variant: "destructive" }); return; }
     setCreating(true);
     try {
-      const { data, error } = await (legacyDatabase as any).from("name_correction_reports").insert({
-        report_id: generateReportId(),
+      const common = {
         customer_name: currentFullName,
         first_name: first.trim(),
         middle_name: middle.trim() || null,
@@ -239,10 +256,26 @@ export default function NameCorrectionCalculatorModule() {
         preference: opt2Na ? "na" : preference,
         status: "draft",
         pdf_url: null,
-      }).select("id, report_id").single();
-      if (error) throw error;
-      toast({ title: "Report created", description: `${data?.report_id ?? "Name Correction report"}: open it in Name Correction Reports and generate the PDF.` });
-      navigate("/admin/reports/name-correction");
+      };
+      if (reportType === "name-correction") {
+        const { data, error } = await (legacyDatabase as any).from("name_correction_reports").insert({ report_id: generateReportId(), ...common }).select("id, report_id").single();
+        if (error) throw error;
+        toast({ title: "Name Correction report created", description: `${data?.report_id ?? ""}: open it in Name Correction Reports and generate the PDF.` });
+        navigate("/admin/reports/name-correction");
+      } else {
+        const { data, error } = await (supabase as any).from("complete_baby_blueprint_reports").insert({
+          ...common,
+          report_id: `CBB-${Date.now().toString(36).toUpperCase()}-${Math.random().toString(36).slice(2, 6).toUpperCase()}`,
+          father_name: fatherName.trim() || null,
+          first_alphabet: alphabet,
+          option2_name: opt2Na ? "NA" : opt2.trim(),
+          nick_name: null,
+          order_id: orderId || null,
+        }).select("id, report_id").single();
+        if (error) throw error;
+        toast({ title: "Complete Blueprint report created", description: `${data?.report_id ?? ""}: open it in Complete Baby Blueprint reports and generate the PDF.` });
+        navigate("/admin/reports/complete-baby-blueprint");
+      }
     } catch (e: any) {
       toast({ title: "Could not create report", description: e?.message, variant: "destructive" });
     } finally { setCreating(false); }
@@ -287,7 +320,7 @@ export default function NameCorrectionCalculatorModule() {
         </div>
       </AdminPage>
 
-      <AdminPage title="Step 2 · Analysis and customer’s names" description="Numbers of the date of birth, then check the names the customer gave. No AI is used here.">
+      <AdminPage title="Step 2 · Analysis and customer’s names" description="The current name from Step 1 is checked automatically. Add the other names the customer gave and check them too. No AI is used here.">
         {profile ? (
           <div className="mb-6 space-y-3 text-sm">
             <div className="flex flex-wrap items-center gap-2">
@@ -351,7 +384,7 @@ export default function NameCorrectionCalculatorModule() {
         )}
 
         <div className="grid gap-4 md:grid-cols-[1fr_auto]">
-          <div><Label>Names (comma or new line)</Label><Textarea value={namesRaw} onChange={(e) => setNamesRaw(e.target.value)} rows={3} /></div>
+          <div><Label>Other names the customer wants checked (comma or new line)</Label><Textarea value={namesRaw} onChange={(e) => setNamesRaw(e.target.value)} rows={3} /></div>
           <div className="flex items-end"><Button onClick={checkNames}><Sparkles className="mr-2 h-4 w-4" />Check names</Button></div>
         </div>
         <div className="mt-4 rounded-md border p-3">
@@ -361,7 +394,7 @@ export default function NameCorrectionCalculatorModule() {
           </div>
           <p className="mt-2 text-xs text-muted-foreground">Add the numbers of all the letters, then reduce to a single digit (there is no 9 in the chart).</p>
         </div>
-        {results.length > 0 && (
+        {(currentRow || results.length > 0) && (
           <div className="mt-4 overflow-x-auto rounded-md border">
             <table className="w-full text-sm">
               <thead><tr className="border-b bg-muted/40 text-left">
@@ -369,12 +402,12 @@ export default function NameCorrectionCalculatorModule() {
                 <th className="p-2">Corrected spelling</th><th className="p-2">Corrected total → No.</th><th className="p-2">Corrected with surname → No.</th><th className="p-2">Use as</th>
               </tr></thead>
               <tbody>
-                {results.map((r) => {
+                {[...(currentRow ? [currentRow] : []), ...results].map((r) => {
                   const corrected = correctedOf(r);
                   const ct = corrected ? chaldeanRawSum(corrected) : 0;
                   return (
                     <tr key={r.name} className="border-b last:border-0">
-                      <td className="p-2 font-medium">{capName(r.name)}</td>
+                      <td className="p-2 font-medium">{capName(r.name)}{r === currentRow && <span className="ml-1 text-xs font-normal text-muted-foreground">(current name)</span>}</td>
                       {r.error ? <td className="p-2 text-destructive" colSpan={6}>{r.error}</td> : (
                         <>
                           <td className="p-2">{r.total} → {r.number}</td>
@@ -401,7 +434,22 @@ export default function NameCorrectionCalculatorModule() {
         {results.length > 0 && <p className="mt-2 text-xs text-muted-foreground">“Use as” puts the corrected spelling (or the name itself when no correction is needed) into Option 1 / Option 2 below, with the middle and last name added.</p>}
       </AdminPage>
 
-      <AdminPage title="Step 3 · Final report" description="Creates the Name Correction report from the details above. Generate its PDF from Name Correction Reports.">
+      <AdminPage title="Step 3 · Final report" description="Choose the Name Correction report or the Complete Blueprint report. It is created from the details above; generate its PDF from that report page.">
+        <div className="mb-4 grid gap-4 md:grid-cols-3">
+          <div>
+            <Label>Which report?</Label>
+            <Select value={reportType} onValueChange={(v) => setReportType(v as "name-correction" | "complete-blueprint")}>
+              <SelectTrigger><SelectValue /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value="name-correction">Name Correction report</SelectItem>
+                <SelectItem value="complete-blueprint">Complete Blueprint report</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+          {reportType === "complete-blueprint" && (
+            <div><Label>First alphabet of the new name</Label><Input maxLength={1} value={firstAlphabet || opt1.trim().charAt(0).toUpperCase()} onChange={(e) => setFirstAlphabet(e.target.value.toUpperCase())} /></div>
+          )}
+        </div>
         <div className="mb-4 rounded-md border bg-muted/30 p-3 text-sm">
           <div className="mb-1 font-medium">Report will be created for</div>
           <div className="text-muted-foreground">
@@ -422,7 +470,7 @@ export default function NameCorrectionCalculatorModule() {
           </div>
         </div>
         <label className="mt-3 flex items-center gap-2 text-sm"><input type="checkbox" checked={opt2Na} onChange={(e) => setOpt2Na(e.target.checked)} />Option 2 is NA</label>
-        <div className="mt-4"><Button onClick={createReport} disabled={creating}>{creating && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}Create Name Correction report</Button></div>
+        <div className="mt-4"><Button onClick={createReport} disabled={creating}>{creating && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}{reportType === "name-correction" ? "Create Name Correction report" : "Create Complete Blueprint report"}</Button></div>
       </AdminPage>
     </div>
   );
