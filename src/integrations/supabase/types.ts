@@ -42,6 +42,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           base_amount: number
           billing_address?: string | null
@@ -125,6 +126,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           amount: number
           created_at?: string
@@ -182,6 +184,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           avatar_url?: string | null
           created_at?: string
@@ -217,6 +220,7 @@ export type Database = {
           title: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           category?: string | null
           created_at?: string
@@ -249,6 +253,7 @@ export type Database = {
           role: Database["public"]["Enums"]["app_role"]
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           id?: string
           role?: Database["public"]["Enums"]["app_role"]
@@ -267,17 +272,18 @@ export type Database = {
           error_message: string | null
           event_type: string
           id: string
-          payload: Json
+          payload: NonNullable<Json>
           processed_at: string | null
           source: string
           status: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           error_message?: string | null
           event_type: string
           id?: string
-          payload?: Json
+          payload?: NonNullable<Json>
           processed_at?: string | null
           source?: string
           status?: string
@@ -287,7 +293,7 @@ export type Database = {
           error_message?: string | null
           event_type?: string
           id?: string
-          payload?: Json
+          payload?: NonNullable<Json>
           processed_at?: string | null
           source?: string
           status?: string
