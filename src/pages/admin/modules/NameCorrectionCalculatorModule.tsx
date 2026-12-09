@@ -27,12 +27,40 @@ import { NAME_CORRECTION_PREFERENCE_OPTIONS, type NameCorrectionPreference } fro
  * own names are checked (no AI), and the two names picked become Option 1 / Option 2 of the Name Correction report.
  */
 
+const MONTHS = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"];
+const isoOf = (y: string, m: string | number, d: string | number) => {
+  const mm = Number(m), dd = Number(d);
+  return mm >= 1 && mm <= 12 && dd >= 1 && dd <= 31 ? `${y}-${String(mm).padStart(2, "0")}-${String(dd).padStart(2, "0")}` : "";
+};
+/** Reads many date styles: 1990-05-12, 12/05/1990 (day first, as in India), 12 May 1990, May 12, 1990, 12-May-1990. */
 const toIso = (v: unknown): string => {
   const s = String(v ?? "").trim();
-  let m = /^(\d{4})-(\d{2})-(\d{2})/.exec(s);
-  if (m) return `${m[1]}-${m[2]}-${m[3]}`;
-  m = /^(\d{1,2})[/.-](\d{1,2})[/.-](\d{4})/.exec(s);
-  return m ? `${m[3]}-${m[2].padStart(2, "0")}-${m[1].padStart(2, "0")}` : "";
+  if (!s) return "";
+  let m = /^(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})/.exec(s);
+  if (m) return isoOf(m[1], m[2], m[3]);
+  m = /^(\d{1,2})[-/.\s](\d{1,2})[-/.\s](\d{4})/.exec(s);
+  if (m) return isoOf(m[3], m[2], m[1]);
+  m = /^(\d{1,2})(?:st|nd|rd|th)?[\s,/-]+([A-Za-z]{3,9})\.?[\s,/-]+(\d{4})/.exec(s);
+  if (m && MONTHS.indexOf(m[2].slice(0, 3).toLowerCase()) >= 0) return isoOf(m[3], MONTHS.indexOf(m[2].slice(0, 3).toLowerCase()) + 1, m[1]);
+  m = /^([A-Za-z]{3,9})\.?[\s,/-]+(\d{1,2})(?:st|nd|rd|th)?[\s,/-]+(\d{4})/.exec(s);
+  if (m && MONTHS.indexOf(m[1].slice(0, 3).toLowerCase()) >= 0) return isoOf(m[3], MONTHS.indexOf(m[1].slice(0, 3).toLowerCase()) + 1, m[2]);
+  return "";
+};
+/** The date of birth can sit under different keys (dob, person1Dob, childDob...): try the usual ones, then any key that looks like a birth date. */
+const findDob = (...objs: Record<string, any>[]): { iso: string; raw: string } => {
+  let raw = "";
+  const keys = ["dob", "dateOfBirth", "birthDate", "person1Dob", "childDob"];
+  for (const o of objs) {
+    if (!o || typeof o !== "object") continue;
+    for (const k of keys) { const v = o[k]; if (v) { raw = raw || String(v); const iso = toIso(v); if (iso) return { iso, raw: String(v) }; } }
+  }
+  for (const o of objs) {
+    if (!o || typeof o !== "object") continue;
+    for (const [k, v] of Object.entries(o)) {
+      if (/dob|birth/i.test(k) && !/time|place|tob|pob/i.test(k) && typeof v !== "object" && v) { raw = raw || String(v); const iso = toIso(v); if (iso) return { iso, raw: String(v) }; }
+    }
+  }
+  return { iso: "", raw };
 };
 const yes = (v: unknown) => /^(y|yes|true|1)/i.test(String(v ?? "").trim());
 const capName = (n: string) => n.trim().split(/\s+/).map((w) => w.charAt(0).toUpperCase() + w.slice(1).toLowerCase()).join(" ");
@@ -90,12 +118,15 @@ export default function NameCorrectionCalculatorModule() {
     setLast(String(s.lastName ?? "").trim());
     setMiddleIsFather(yes(s.middleIsFatherName));
     setFatherName(String(s.fatherName ?? "").trim());
-    setDob(toIso(s.dob));
+    const found = findDob(s, snap, meta);
+    setDob(found.iso);
     setGender(/^(f|girl|female)/.test(g) ? "Female" : /^(m|boy|male)/.test(g) ? "Male" : "");
     setEmail(String(snap.email ?? s.email ?? "").trim());
     setPhone(String(snap.whatsapp ?? s.whatsapp ?? snap.mobile ?? o.customer_phone ?? "").trim());
     setResults([]); setEdits({}); setOpt1(""); setOpt2("");
-    toast({ title: "Order loaded", description: o.customer_name || "Customer details filled from the order." });
+    toast(found.iso
+      ? { title: "Order loaded", description: o.customer_name || "Customer details filled from the order." }
+      : { title: "Order loaded, but the date of birth is missing", description: found.raw ? `The order has “${found.raw}”, which could not be read. Enter the date of birth by hand.` : "This order has no date of birth. Enter it by hand.", variant: "destructive" });
   };
 
   // Opened from Orders & Bookings ("Open in Name Correction"): load that order and fill Step 1.
