@@ -485,14 +485,15 @@ export default async function handler(req: Req, res: Res) {
     // Any status that means "customer actually paid" (not just 'paid'), and page through
     // ALL rows — Supabase returns max 1000 per request, so older paid customers were
     // being missed and showed up as abandoned.
-    const PAID_STATUSES = ['paid', 'generating', 'completed', 'refunded'];
+    // orders.status is a Postgres ENUM (pending, paid, failed, refunded, cancelled): asking for any other value
+    // (e.g. 'generating', 'completed') makes the WHOLE query fail, so only real enum values may be listed here.
+    const PAID_STATUSES = ['paid', 'refunded'];
     const PAGE = 1000;
     for (let from = 0; ; from += PAGE) {
       const { data: paidHub, error: paidErr } = await supabase
         .from('orders')
         .select('customer_email, customer_phone, created_at')
-        // the Orders page shows "ankshaastra.com" for orders whose source_website is empty, so empty counts as this site too
-        .or('source_website.is.null,source_website.in.("ankshaastra.com","miraclebaby.ankshaastra.com")')
+        .in('source_website', ['ankshaastra.com', 'miraclebaby.ankshaastra.com'])
         .in('status', PAID_STATUSES)
         .order('created_at', { ascending: false })
         .range(from, from + PAGE - 1);
@@ -626,7 +627,7 @@ export default async function handler(req: Req, res: Res) {
     const sheetRes = await fetch(GOOGLE_SHEET_SYNC_URL, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ secret: process.env.SHEET_SYNC_SECRET || '', rows: sheetRows, remove_rows: removeRows, paid_contacts: paidContacts, paid_grace_ms: PAID_GRACE_MS }),
+      body: JSON.stringify({ secret: process.env.SHEET_SYNC_SECRET || '', rows: sheetRows, remove_rows: removeRows, paid_contacts: paidContacts, paid_grace_ms: PAID_GRACE_MS, server_errors: errors }),
     });
     const sheetBody = await sheetRes.json().catch(() => ({}));
     sheetSynced = sheetRes.ok && sheetBody.ok !== false;
