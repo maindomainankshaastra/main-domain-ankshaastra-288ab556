@@ -3059,6 +3059,7 @@ export default function NameCorrectionReports() {
         })
         .eq("id", viewTarget.id);
       if (updateError) throw updateError;
+            void markNcCaseReportShared(swarSupabase as any, { reportId: viewTarget.report_id });
 
       logActivity(viewTarget.id, "edit_content", { report_id: viewTarget.report_id });
 
