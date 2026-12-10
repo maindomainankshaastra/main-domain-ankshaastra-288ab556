@@ -103,12 +103,23 @@
 //   // ── ankshaastra.com + miraclebaby.ankshaastra.com — already in our own DB ──
 //   try {
 //     const supabase = getSupabaseAdmin();
-//     const { data: paidHub } = await supabase
-//       .from('orders')
-//       .select('customer_email, customer_phone, created_at')
-//       .in('source_website', ['ankshaastra.com', 'miraclebaby.ankshaastra.com'])
-//       .eq('status', 'paid');
-//     for (const p of paidHub || []) markPaid(p.customer_email, p.customer_phone, p.created_at);
+//     // Any status that means "customer actually paid" (not just 'paid'), and page through
+//     // ALL rows — Supabase returns max 1000 per request, so older paid customers were
+//     // being missed and showed up as abandoned.
+//     const PAID_STATUSES = ['paid', 'generating', 'completed', 'refunded'];
+//     const PAGE = 1000;
+//     for (let from = 0; ; from += PAGE) {
+//       const { data: paidHub, error: paidErr } = await supabase
+//         .from('orders')
+//         .select('customer_email, customer_phone, created_at')
+//         .in('source_website', ['ankshaastra.com', 'miraclebaby.ankshaastra.com'])
+//         .in('status', PAID_STATUSES)
+//         .order('created_at', { ascending: false })
+//         .range(from, from + PAGE - 1);
+//       if (paidErr) { errors.push(`hub paid orders: ${paidErr.message}`); break; }
+//       for (const p of paidHub || []) markPaid(p.customer_email, p.customer_phone, p.created_at);
+//       if (!paidHub || paidHub.length < PAGE) break;
+//     }
 
 //     const { data: hubOrders, error } = await supabase
 //       .from('orders')
@@ -174,11 +185,22 @@
 //   // not), so re-sort the combined list here — newest first — before it
 //   // goes anywhere (CSV export or the sheet sync below).
 //   // Drop abandoned attempts that were followed (or accompanied) by a successful payment.
+//   // Rows dropped here are also sent to the Apps Script as `remove_rows`, so it can DELETE
+//   // them from the sheet if they were added earlier (before the customer paid).
+//   const paidRemoved: AbandonedRow[] = [];
 //   for (let i = rows.length - 1; i >= 0; i--) {
 //     const started = new Date(rows[i].started_at).getTime();
 //     const paid = Math.max(0, ...idKeys(rows[i].email, rows[i].mobile).map((k) => paidAt.get(k) || 0));
 //     // 5-minute grace: the paid order is created a moment after the abandoned attempt
-//     if (paid && paid >= started - 5 * 60 * 1000) rows.splice(i, 1);
+//     if (paid && paid >= started - 5 * 60 * 1000) paidRemoved.push(...rows.splice(i, 1));
+//   }
+
+//   // Orders with no name, email or mobile at all are empty records (they show up as blank grey rows
+//   // in the sheet with only "Name Check" + website) — nothing to follow up, so skip them.
+//   for (let i = rows.length - 1; i >= 0; i--) {
+//     const r = rows[i];
+//     const hasMobile = r.mobile.replace(/\D/g, '').replace(/^91/, '').length > 0;
+//     if (!r.full_name.trim() && !r.email.trim() && !hasMobile) rows.splice(i, 1);
 //   }
 
 //   rows.sort((a, b) => new Date(b.started_at).getTime() - new Date(a.started_at).getTime());
@@ -204,6 +226,15 @@
 //     };
 //   });
 
+//   // Every paying customer (key = 'e:email' or 'm:last10digits') + time of their latest payment.
+//   // The Apps Script deletes sheet rows of these customers that were started before they paid.
+//   const paidContacts = [...paidAt.entries()].map(([key, paid_at]) => ({ key, paid_at }));
+
+//   const removeRows = paidRemoved.map((r) => {
+//     const { date, time } = splitDateTimeIST(r.started_at);
+//     return { email: r.email, mobile: normalizeMobile(r.mobile), service_name: r.service_name, website: r.website, date, time };
+//   });
+
 //   // Same click / same trigger also refreshes the "Name Check Upsell" tab (runs in parallel).
 //   const upsellPromise = syncNameCheckUpsellSheet();
 
@@ -212,7 +243,7 @@
 //     const sheetRes = await fetch(GOOGLE_SHEET_SYNC_URL, {
 //       method: 'POST',
 //       headers: { 'Content-Type': 'application/json' },
-//       body: JSON.stringify({ secret: process.env.SHEET_SYNC_SECRET || '', rows: sheetRows }),
+//       body: JSON.stringify({ secret: process.env.SHEET_SYNC_SECRET || '', rows: sheetRows, remove_rows: removeRows, paid_contacts: paidContacts }),
 //     });
 //     const sheetBody = await sheetRes.json().catch(() => ({}));
 //     sheetSynced = sheetRes.ok && sheetBody.ok !== false;
@@ -414,12 +445,15 @@ export default async function handler(req: Req, res: Res) {
   // Drop abandoned attempts that were followed (or accompanied) by a successful payment.
   // Rows dropped here are also sent to the Apps Script as `remove_rows`, so it can DELETE
   // them from the sheet if they were added earlier (before the customer paid).
+  const PAID_GRACE_MS = 30 * 60 * 1000;
   const paidRemoved: AbandonedRow[] = [];
   for (let i = rows.length - 1; i >= 0; i--) {
     const started = new Date(rows[i].started_at).getTime();
     const paid = Math.max(0, ...idKeys(rows[i].email, rows[i].mobile).map((k) => paidAt.get(k) || 0));
-    // 5-minute grace: the paid order is created a moment after the abandoned attempt
-    if (paid && paid >= started - 5 * 60 * 1000) paidRemoved.push(...rows.splice(i, 1));
+    // The paid order's time is its CREATION time, which can be earlier than the abandoned retry (customer opens checkout,
+    // starts a second attempt a few minutes later, then finishes paying on the first). So a payment up to
+    // PAID_GRACE_MS BEFORE the abandoned attempt also counts as "this customer paid".
+    if (paid && paid >= started - PAID_GRACE_MS) paidRemoved.push(...rows.splice(i, 1));
   }
 
   // Orders with no name, email or mobile at all are empty records (they show up as blank grey rows
@@ -470,7 +504,7 @@ export default async function handler(req: Req, res: Res) {
     const sheetRes = await fetch(GOOGLE_SHEET_SYNC_URL, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ secret: process.env.SHEET_SYNC_SECRET || '', rows: sheetRows, remove_rows: removeRows, paid_contacts: paidContacts }),
+      body: JSON.stringify({ secret: process.env.SHEET_SYNC_SECRET || '', rows: sheetRows, remove_rows: removeRows, paid_contacts: paidContacts, paid_grace_ms: PAID_GRACE_MS }),
     });
     const sheetBody = await sheetRes.json().catch(() => ({}));
     sheetSynced = sheetRes.ok && sheetBody.ok !== false;
