@@ -2,7 +2,7 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import { getSupabaseAdmin } from './supabase-admin.js';
 
 /** Report PDFs older than this are deleted from Supabase Storage. */
-export const REPORT_RETENTION_MONTHS = 1;
+export const REPORT_RETENTION_DAYS = 10;
 
 /** Per-run safety limits (Vercel function has a 60s ceiling; the rest of the cron job also needs time). */
 const MAX_FILES_PER_BUCKET = 500;
@@ -77,7 +77,7 @@ async function collectOldFiles(
 export async function purgeOldReportPdfs() {
   const supabase = getSupabaseAdmin();
   const cutoff = new Date();
-  cutoff.setMonth(cutoff.getMonth() - REPORT_RETENTION_MONTHS);
+    cutoff.setDate(cutoff.getDate() - REPORT_RETENTION_DAYS);
   const cutoffMs = cutoff.getTime();
   const deadline = Date.now() + TIME_BUDGET_MS;
 
