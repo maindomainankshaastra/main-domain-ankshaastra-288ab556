@@ -2235,6 +2235,8 @@ import type { DateRange } from "react-day-picker";
 
 import { AdminPage } from "@/components/admin/AdminPage";
 import { legacyDatabase as supabase } from "@/lib/legacy-database-client";
+import { supabase as swarSupabase } from "@/integrations/supabase/client";
+import { markNcCaseReportShared } from "@/lib/name-correction/cases";
 import { useToast } from "@/hooks/use-toast";
 import { sendReportOnWhatsApp, copyReportImage } from "@/lib/report-whatsapp";
 
@@ -2930,6 +2932,8 @@ export default function NameCorrectionReports() {
         })
         .eq("id", report.id);
       if (updateError) throw updateError;
+            // Linked Name Correction case -> "Final Report Shared" automatically.
+      void markNcCaseReportShared(swarSupabase as any, { reportId: report.report_id });
 
       logActivity(report.id, "regenerate", { report_id: report.report_id });
 
