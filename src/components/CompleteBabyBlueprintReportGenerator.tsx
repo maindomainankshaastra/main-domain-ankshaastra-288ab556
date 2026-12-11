@@ -1604,6 +1604,7 @@
 //   URL.revokeObjectURL(url);
 // }
 
+
 /**
  * COMPLETE BABY BLUEPRINT REPORT — PDF generator (65 pages, A4).
  *
@@ -3220,4 +3221,3 @@ export function downloadCompleteBabyBlueprintReportPdf(bytes: Uint8Array, filena
   document.body.removeChild(link);
   URL.revokeObjectURL(url);
 }
-
