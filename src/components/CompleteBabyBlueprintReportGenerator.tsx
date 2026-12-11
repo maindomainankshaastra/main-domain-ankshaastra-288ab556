@@ -1,6 +1,5 @@
 
 
-
 // /**
 //  * COMPLETE BABY BLUEPRINT REPORT — PDF generator (65 pages, A4).
 //  *
@@ -176,7 +175,7 @@
 //  * 50-page report) and simply dropped in as full-bleed images.
 //  */
 // const STATIC_PAGE_NUMBERS = [
-//   1, 2, 3, 4, 7, 8, 9, 10, 28, 29, 32, 33, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65,
+//   1, 2, 3, 4, 7, 8, 9, 10, 28, 32, 33, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65,
 // ];
 // const STATIC_BASE = "/complete-baby-blueprint-assets";
 // const staticPagePath = (n: number) => `${STATIC_BASE}/static-p${String(n).padStart(2, "0")}.jpg`;
@@ -612,7 +611,7 @@
 // /** Page 4 — personalised welcome note. */
 // function drawWelcomePage(page: PDFPage, fonts: Fonts, assets: Assets, data: ResolvedInput) {
 //   drawFrame(page, assets);
-//   drawIcon(page, assets.logo, CENTER_X, 79.6, 335.5);
+//    drawIcon(page, assets.logo, CENTER_X, 92, 230);
 //   drawDivider(page, assets, 261.3);
 //   txtC(page, "“Namaskar", { base: 205.2, font: fonts.heading, size: SZ.big, color: COLOR.white });
 //   // "NAME" and "ji,”" are drawn as two runs. Cinzel Decorative's capitals carry swashes that stick out past
@@ -1573,6 +1572,7 @@
 //   for (let n = 1; n <= TOTAL_PAGES; n++) {
 //     if (n === 21 && singleOption) continue; // no Option 2 page when only one name option was given
 //     if (n === 23 && !includeNickPage) continue; // Nick Name page only when a nick name was entered
+//     if (n === 29) continue; // "Expected Timeline & Result" page is no longer part of the report
 //     const page = pdfDoc.addPage([PAGE_WIDTH, PAGE_HEIGHT]);
 //     const build = dynamicPages[n];
 //     if (build) {
@@ -1604,7 +1604,6 @@
 //   URL.revokeObjectURL(url);
 // }
 
-
 /**
  * COMPLETE BABY BLUEPRINT REPORT — PDF generator (65 pages, A4).
  *
@@ -1621,6 +1620,7 @@
  */
 
 import { PDFDocument, PDFPage, PDFFont, PDFImage, PDFName, PDFString, rgb, RGB, setCharacterSpacing } from "pdf-lib";
+import { optionNameForNumerology } from "@/lib/name-options/exclude-middle";
 import fontkit from "@pdf-lib/fontkit";
 
 import { getLetterBlock, type LetterBlock } from "@/lib/baby-reports/shared/first-letter-index";
@@ -1652,6 +1652,10 @@ export interface CompleteBabyBlueprintReportInput {
   middleName?: string;
   lastName?: string;
   isMiddleNameFatherHusband?: boolean;
+  /** Option 1's own tick: its middle name is the father's / husband's -> not counted in the numbers. null/undefined = old report (legacy rule). */
+  option1MiddleIsFather?: boolean | null;
+  /** Same for Option 2. */
+  option2MiddleIsFather?: boolean | null;
   fatherName?: string;
   /** The alphabet the parents want the name to start with (A–Z). */
   firstAlphabet?: string;
@@ -1678,6 +1682,8 @@ type ResolvedInput = {
   middleName: string;
   lastName: string;
   isMiddleNameFatherHusband: boolean;
+  option1MiddleIsFather: boolean | null;
+  option2MiddleIsFather: boolean | null;
   fatherName: string;
   firstAlphabet: string;
   option1Name: string;
@@ -3004,6 +3010,8 @@ export async function generateCompleteBabyBlueprintReportPdf(input: CompleteBaby
     middleName: input.firstName !== undefined ? (input.middleName ?? "") : split.middle,
     lastName: input.firstName !== undefined ? (input.lastName ?? "") : split.last,
     isMiddleNameFatherHusband: input.isMiddleNameFatherHusband ?? false,
+    option1MiddleIsFather: input.option1MiddleIsFather ?? null,
+    option2MiddleIsFather: input.option2MiddleIsFather ?? null,
     fatherName: input.fatherName ?? "",
     firstAlphabet: (input.firstAlphabet ?? "").trim().charAt(0).toUpperCase(),
     option1Name: cleanOption(input.option1Name),
@@ -3018,7 +3026,9 @@ export async function generateCompleteBabyBlueprintReportPdf(input: CompleteBaby
   // Only one real option given (the other empty / "NA")? Treat it as Option 1.
   if (!data.option1Name && data.option2Name) {
     data.option1Name = data.option2Name;
+    data.option1MiddleIsFather = data.option2MiddleIsFather;
     data.option2Name = "";
+    data.option2MiddleIsFather = null;
   }
   const singleOption = !!data.option1Name && !data.option2Name;
 
@@ -3030,13 +3040,15 @@ export async function generateCompleteBabyBlueprintReportPdf(input: CompleteBaby
 
   // --- candidate names (a baby has no "current" name) ------------------------
   // Numbers come from the name without the father's/husband's name; what is SHOWN stays exactly as typed.
-  const analyseOption = (typed: string): NameFacts | null => {
+  // Each option has its OWN tick (Option 1 may include the father's name while Option 2 does not).
+  const analyseOption = (typed: string, middleIsFather: boolean | null): NameFacts | null => {
     if (!typed) return null;
-    const facts = analyseName(stripFatherName(typed, data), mulank, bhagyank, dob);
+    const forNumerology = optionNameForNumerology(typed, middleIsFather, (t) => stripFatherName(t, data), /[\/|;,]/);
+    const facts = analyseName(forNumerology, mulank, bhagyank, dob);
     return { ...facts, displayName: splitNameVariants(typed).join(" / ") || typed };
   };
-  const opt1 = analyseOption(data.option1Name);
-  const opt2 = analyseOption(data.option2Name);
+  const opt1 = analyseOption(data.option1Name, data.option1MiddleIsFather);
+  const opt2 = analyseOption(data.option2Name, data.option2MiddleIsFather);
   if (!opt1) {
     console.warn(`Complete Baby Blueprint PDF: report ${data.reportId} has no name option — pages 20-22 will show placeholders.`);
   }
@@ -3208,3 +3220,4 @@ export function downloadCompleteBabyBlueprintReportPdf(bytes: Uint8Array, filena
   document.body.removeChild(link);
   URL.revokeObjectURL(url);
 }
+
