@@ -1,5 +1,3 @@
-
-
 // import { useEffect, useMemo, useState } from "react";
 // import { useNavigate, useSearchParams } from "react-router-dom";
 // import { Download, Loader2, Sparkles, TriangleAlert } from "lucide-react";
@@ -791,7 +789,9 @@ export default function NameCorrectionCalculatorModule() {
   const opt2IsFather = opt2Father ?? middleIsFather;
   const [preference, setPreference] = useState<NameCorrectionPreference>("na");
 
-  const surnameText = last.trim();
+  // Same surname block as Step 1 (last name + middle name when the middle is NOT the father's/husband's), so
+  // "With surname" always agrees with the surname number shown in Step 1. Before, only the last name was added.
+  const surnameText = profile?.surname?.text ?? last.trim();
   const fullText = (name: string): string => {
     if (!surnameText || !name) return "–";
     const total = chaldeanRawSum(`${name} ${surnameText}`);
