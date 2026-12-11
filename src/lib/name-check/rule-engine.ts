@@ -1,5 +1,8 @@
 
 
+
+
+
 // /**
 //  * RULE ENGINE
 //  * 1. computeFacts() — runs all calculations once for a given input.
@@ -38,7 +41,7 @@
 //  *    NameCheckReportsModule.tsx) is where a human manually fills in the
 //  *    right content before the report ships.
 //  */
-
+ 
 // import { getRelation, type Relation } from "./friendship-table";
 // import { getCompoundTier } from "./compound-table";
 // import { buildLoShuGrid, getMulank, getBhagyank, isOverAmplified, getRajyogPotential } from "./lo-shu";
@@ -49,22 +52,22 @@
 //   isRestrictedNumber,
 // } from "./numerology";
 // import type { NameCheckInput, NameCheckFacts, NameCheckResult } from "./types";
-
+ 
 // // ---------------------------------------------------------------------------
 // // STEP 1 — compute all facts once
 // // ---------------------------------------------------------------------------
 // export function computeFacts(input: NameCheckInput): NameCheckFacts {
 //   const { day, month, year } = input.dob;
-
+ 
 //   const mulank = getMulank(day);
 //   const bhagyank = getBhagyank(day, month, year);
 //   const grid = buildLoShuGrid(day, month, year);
-
+ 
 //   const firstNameNumber = getFirstNameNumber(input.firstName);
 //   const fullNameNumber = getFullNameNumber(input.fullName);
 //   const fullNameCompoundNumber = getFullNameCompoundNumber(input.fullName);
 //   const compoundTier = getCompoundTier(fullNameCompoundNumber);
-
+ 
 //   return {
 //     mulank,
 //     bhagyank,
@@ -72,24 +75,24 @@
 //     fullNameNumber,
 //     fullNameCompoundNumber,
 //     compoundTier,
-
+ 
 //     firstNameToMulank: getRelation(mulank, firstNameNumber),
 //     firstNameToBhagyank: getRelation(bhagyank, firstNameNumber),
 //     fullNameToMulank: getRelation(mulank, fullNameNumber),
 //     fullNameToBhagyank: getRelation(bhagyank, fullNameNumber),
-
+ 
 //     firstNameRestricted: isRestrictedNumber(firstNameNumber),
 //     fullNameRestricted: isRestrictedNumber(fullNameNumber),
-
+ 
 //     // NOTE: computed for reference/display, but intentionally NOT used in
 //     // matchRule() anymore — client confirmed Lo Shu repetition no longer
 //     // affects verdict matching.
 //     firstNameOverAmplified: isOverAmplified(firstNameNumber, grid),
 //     fullNameOverAmplified: isOverAmplified(fullNameNumber, grid),
-
+ 
 //     firstNameEqualsMulank: firstNameNumber === mulank,
 //     fullNameEqualsBhagyank: fullNameNumber === bhagyank,
-
+ 
 //     // CONFIRMED: weak friendly = friendly to both Mulank and Bhagyank, AND
 //     // the name number itself is 2 or 7.
 //     firstNameIsWeakFriendly:
@@ -100,12 +103,12 @@
 //       getRelation(mulank, fullNameNumber) === "friendly" &&
 //       getRelation(bhagyank, fullNameNumber) === "friendly" &&
 //       WEAK_FRIENDLY_NUMBERS.includes(fullNameNumber),
-
+ 
 //     // Kept for reference only — no rule currently consumes this (old
 //     // HR-22 was dropped in the 18-rule revision).
 //     isPowerfulNumberMatch:
 //       mulank === bhagyank && bhagyank === firstNameNumber && firstNameNumber === fullNameNumber,
-
+ 
 //     // CONFIRMED (2nd round): Rajyog Potential — see lo-shu.ts for the
 //     // exact 9-5-1 / 2-5-8 / 4-5-6 present/missing logic. Used by HR-11.
 //     // 3rd round: potential = one number of 9-5-1 / 2-5-8 / 4-5-6 missing in the
@@ -117,21 +120,21 @@
 //     ).hasPotential,
 //   };
 // }
-
+ 
 // // CONFIRMED by client: weak friendly numbers are 2 and 7.
 // const WEAK_FRIENDLY_NUMBERS = [2, 7];
-
+ 
 // // Helper: relation code letter, F/N/E — mirrors comboKey() in content-blocks.ts
 // function code(r: Relation): "F" | "N" | "E" {
 //   return r === "friendly" ? "F" : r === "neutral" ? "N" : "E";
 // }
-
+ 
 // // "Bad" compound = avoid tier. "Good"/"Moderate"(neutral)/"Conditional" map directly.
 // const isBadCompound = (facts: NameCheckFacts) => facts.compoundTier === "avoid";
 // const isExcellentCompound = (facts: NameCheckFacts) => facts.compoundTier === "excellent";
 // const isGoodCompound = (facts: NameCheckFacts) => facts.compoundTier === "good";
 // const isConditionalCompound = (facts: NameCheckFacts) => facts.compoundTier === "conditional";
-
+ 
 // // ---------------------------------------------------------------------------
 // // STEP 2 — PRIORITY ORDER (18-rule revision, client-confirmed)
 // //
@@ -152,7 +155,7 @@
 // // Tier 6 — Fallback. Known gap: F-F + Moderate/Neutral compound with no
 // //          weak-friendly and no Rajyog potential has no defined rule.
 // // ---------------------------------------------------------------------------
-
+ 
 // /**
 //  * Client decision (4th round): the Rajyog verdict (HR-11) is switched OFF.
 //  * It was producing wrong verdicts (e.g. Friendly + Friendly + Conditional
@@ -160,7 +163,7 @@
 //  * the Rajyog calculation in lo-shu.ts and the HR-11 text are left untouched.
 //  */
 // const RAJYOG_VERDICT_ENABLED = false;
-
+ 
 // /**
 //  * Overall relation of a name = the WEAKEST of its relation to Mulank and to
 //  * Bhagyank (Enemy < Neutral < Friendly). The docx says the Enemy relationship
@@ -174,12 +177,12 @@
 // function weakestRelation<T extends keyof typeof RELATION_RANK>(a: T, b: T): T {
 //   return RELATION_RANK[a] <= RELATION_RANK[b] ? a : b;
 // }
-
+ 
 // export function matchRule(facts: NameCheckFacts): { ruleId: string; verdict: "HR" | "OA" | "NR"; isFallback: boolean } {
 //   const firstRel = weakestRelation(facts.firstNameToMulank, facts.firstNameToBhagyank);
 //   const fullRel = weakestRelation(facts.fullNameToMulank, facts.fullNameToBhagyank);
 //   const comboCode = `${code(firstRel)}-${code(fullRel)}`;
-
+ 
 //   // --- Tier 1: restricted numbers, single plain rule ------------------------
 //   if (facts.firstNameRestricted || facts.fullNameRestricted) {
 //     const restrictedNumber = facts.firstNameRestricted ? facts.firstNameNumber : facts.fullNameNumber;
@@ -187,14 +190,14 @@
 //     if (restrictedNumber === 8) return { ruleId: "HR-08", verdict: "HR", isFallback: false };
 //     if (restrictedNumber === 9) return { ruleId: "HR-09", verdict: "HR", isFallback: false };
 //   }
-
+ 
 //   // --- Tier 2: plain Enemy-relation combos (HR-01 to HR-05) ------------------
 //   if (comboCode === "E-E") return { ruleId: "HR-01", verdict: "HR", isFallback: false };
 //   if (comboCode === "E-N") return { ruleId: "HR-02", verdict: "HR", isFallback: false };
 //   if (comboCode === "N-E") return { ruleId: "HR-03", verdict: "HR", isFallback: false };
 //   if (comboCode === "F-E") return { ruleId: "HR-04", verdict: "HR", isFallback: false };
 //   if (comboCode === "E-F") return { ruleId: "HR-05", verdict: "HR", isFallback: false };
-
+ 
 //   // --- Tier 3: F-F combo — compound / weak-friendly / Rajyog ----------------
 //   if (comboCode === "F-F") {
 //     if (isBadCompound(facts)) return { ruleId: "HR-06", verdict: "HR", isFallback: false };
@@ -208,19 +211,19 @@
 //     // F-F + Moderate/Neutral compound falls through to the fallback below —
 //     // no rule defined for this exact combination in the new 18-rule doc.
 //   }
-
+ 
 //   // --- Tier 4: plain Friendly/Neutral combos (fixed, no compound check) ----
 //   if (comboCode === "F-N") return { ruleId: "OA-02", verdict: "OA", isFallback: false };
 //   if (comboCode === "N-F") return { ruleId: "OA-03", verdict: "OA", isFallback: false };
 //   if (comboCode === "N-N") return { ruleId: "OA-01", verdict: "OA", isFallback: false };
-
+ 
 //   // --- Tier 5: Compound Conditional, standalone -----------------------------
 //   // NOTE: given Tiers 2-4 above already resolve every possible
 //   // Friendly/Neutral/Enemy combo, this tier is likely unreachable in
 //   // practice. Kept per the client's doc; flag for client review if this
 //   // is ever confirmed to be dead code.
 //   if (isConditionalCompound(facts)) return { ruleId: "OA-04", verdict: "OA", isFallback: false };
-
+ 
 //   // --- Fallback: nothing matched ---------------------------------------------
 //   // CLIENT CONFIRMED: this should essentially never happen with the
 //   // 18-rule set. If it is ever hit, log a console.warn for internal/admin
@@ -229,7 +232,7 @@
 //   // human fills in the correct content manually before the report ships.
 //   return { ruleId: "NR-02", verdict: "NR", isFallback: true };
 // }
-
+ 
 // export function runNameCheck(input: NameCheckInput): NameCheckResult {
 //   const facts = computeFacts(input);
 //   const { ruleId, verdict, isFallback } = matchRule(facts);
@@ -443,6 +446,8 @@ export function matchRule(facts: NameCheckFacts): { ruleId: string; verdict: "HR
     if (isExcellentCompound(facts)) return { ruleId: "NR-01", verdict: "NR", isFallback: false };
     if (isGoodCompound(facts)) return { ruleId: "NR-02", verdict: "NR", isFallback: false };
     if (isConditionalCompound(facts)) return { ruleId: "NR-03", verdict: "NR", isFallback: false };
+    // Client rule sheet has no rule for a Neutral/Moderate compound; client decision (Dec 2026): Not Required.
+    if (facts.compoundTier === "neutral") return { ruleId: "NR-04", verdict: "NR", isFallback: false };
     // F-F + Moderate/Neutral compound falls through to the fallback below —
     // no rule defined for this exact combination in the new 18-rule doc.
   }
