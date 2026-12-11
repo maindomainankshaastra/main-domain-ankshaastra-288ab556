@@ -1104,6 +1104,7 @@ export default function NameCorrectionCalculatorModule() {
                 {[...(currentRow ? [currentRow] : []), ...results].map((r) => {
                   const corrected = correctedOf(r);
                   const ct = corrected ? chaldeanRawSum(corrected) : 0;
+                  const optName = fullOption(capName(corrected || r.name));
                   return (
                     <tr key={r.name} className="border-b last:border-0">
                       <td className="p-2 font-medium">{capName(r.name)}{r === currentRow && <span className="ml-1 text-xs font-normal text-muted-foreground">(current name)</span>}</td>
@@ -1119,8 +1120,8 @@ export default function NameCorrectionCalculatorModule() {
                       )}
                       <td className="p-2">
                         <div className="flex gap-1">
-                          <Button size="sm" variant="outline" onClick={() => { setOpt1Touched(true); setOpt1(fullOption(capName(corrected || r.name))); }}>Option 1</Button>
-                          <Button size="sm" variant="outline" onClick={() => { setOpt2Touched(true); setOpt2Na(false); setOpt2(fullOption(capName(corrected || r.name))); }}>Option 2</Button>
+                          <Button size="sm" type="button" variant={opt1 === optName ? "default" : "outline"} onClick={() => { setOpt1Touched(true); setOpt1(optName); toast({ title: "Option 1 set", description: `${optName} (see Step 3 below)` }); }}>Option 1</Button>
+                          <Button size="sm" type="button" variant={!opt2Na && opt2 === optName ? "default" : "outline"} onClick={() => { setOpt2Touched(true); setOpt2Na(false); setOpt2(optName); toast({ title: "Option 2 set", description: `${optName} (see Step 3 below)` }); }}>Option 2</Button>
                         </div>
                       </td>
                     </tr>
