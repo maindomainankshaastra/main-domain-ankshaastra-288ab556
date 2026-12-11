@@ -1,5 +1,4 @@
 
-
 // import { useCallback, useEffect, useMemo, useState } from "react";
 // import { Link } from "react-router-dom";
 // import {
@@ -24,6 +23,8 @@
 //   X,
 //   ArrowLeft,
 //   Mail,
+//    MessageCircle,
+//     Copy,
 // } from "lucide-react";
 // import { format } from "date-fns";
 // import { getMulank, getBhagyank } from "@/lib/name-check/lo-shu";
@@ -31,7 +32,10 @@
 
 // import { AdminPage } from "@/components/admin/AdminPage";
 // import { legacyDatabase as supabase } from "@/lib/legacy-database-client";
+// import { supabase as swarSupabase } from "@/integrations/supabase/client";
+// import { markNcCaseReportShared } from "@/lib/name-correction/cases";
 // import { useToast } from "@/hooks/use-toast";
+// import { sendReportOnWhatsApp, copyReportImage } from "@/lib/report-whatsapp";
 
 // import { Button } from "@/components/ui/button";
 // import { Input } from "@/components/ui/input";
@@ -725,6 +729,8 @@
 //         })
 //         .eq("id", report.id);
 //       if (updateError) throw updateError;
+//             // Linked Name Correction case -> "Final Report Shared" automatically.
+//       void markNcCaseReportShared(swarSupabase as any, { reportId: report.report_id });
 
 //       logActivity(report.id, "regenerate", { report_id: report.report_id });
 
@@ -850,6 +856,7 @@
 //         })
 //         .eq("id", viewTarget.id);
 //       if (updateError) throw updateError;
+//             void markNcCaseReportShared(swarSupabase as any, { reportId: viewTarget.report_id });
 
 //       logActivity(viewTarget.id, "edit_content", { report_id: viewTarget.report_id });
 
@@ -950,7 +957,7 @@
 //   const openEmailDialog = (report: NameCorrectionReportRow) => {
 //     setEmailTarget(report);
 //     setEmailTo(report.email || "");
-//     setEmailSubject(`Your Name Correction Report — ${report.report_id}`);
+//         setEmailSubject(buildDownloadFilename(report).replace(/\.pdf$/i, ""));
 //     setEmailMessage(
 //       `Namaste, 🙏\n\nPlease find attached Name Correction Report prepared based on your Date of Birth and name analysis.\n\nIt highlights the key observations regarding your name vibration and clearly states whether name correction is required or not.\n\nKindly review it at your convenience.\n\nIf you would like the report to be explained over a phone call, you may request the same.\n\nWarm Regards,\nAnkshaastra – Empower Your Name`,
 //     );
@@ -1383,6 +1390,25 @@
 //                     <Mail className="h-4 w-4" />
 //                   </Button>
 
+//                                     <Button
+//                     variant="ghost"
+//                     size="icon"
+//                     title="Send on WhatsApp"
+//                     onClick={() => sendReportOnWhatsApp("name-correction", report, toast)}
+//                     disabled={!report.pdf_url}
+//                   >
+//                     <MessageCircle className="h-4 w-4" />
+//                   </Button>
+
+//                                     <Button
+//                     variant="ghost"
+//                     size="icon"
+//                     title="Copy image"
+//                     onClick={() => copyReportImage("name-correction", toast)}
+//                   >
+//                     <Copy className="h-4 w-4" />
+//                   </Button>
+
 //                   <DropdownMenu>
 //                     <DropdownMenuTrigger asChild>
 //                       <Button variant="ghost" size="icon" title="More" className="ml-auto">
@@ -1690,7 +1716,7 @@
 //       </Dialog>
 
 //       <Dialog open={!!editTarget} onOpenChange={(open) => !open && setEditTarget(null)}>
-//         <DialogContent className="sm:max-w-lg">
+//         <DialogContent className="sm:max-w-lg max-h-[90vh] overflow-y-auto">
 //           <DialogHeader>
 //             <DialogTitle>Edit Report</DialogTitle>
 //             <DialogDescription>{editTarget?.report_id}</DialogDescription>
@@ -1709,7 +1735,7 @@
 //       </Dialog>
 
 //       <Dialog open={createOpen} onOpenChange={(open) => !open && setCreateOpen(false)}>
-//         <DialogContent className="sm:max-w-lg">
+//         <DialogContent className="sm:max-w-lg max-h-[90vh] overflow-y-auto">
 //           <DialogHeader>
 //             <DialogTitle>Generate New Report</DialogTitle>
 //             <DialogDescription>Create a new Name Correction Report submission.</DialogDescription>
@@ -2012,196 +2038,6 @@
 
 
 
-
-// import { useCallback, useEffect, useMemo, useState } from "react";
-// import { Link } from "react-router-dom";
-// import {
-//   FileSearch,
-//   RefreshCw,
-//   Plus,
-//   Search,
-//   Eye,
-//   Pencil,
-//   FileCog,
-//   FileEdit,
-//   Download,
-//   Printer,
-//   MoreVertical,
-//   Trash2,
-//   ChevronLeft,
-//   ChevronRight,
-//   Loader2,
-//   FileX2,
-//   BadgeCheck,
-//   CalendarIcon,
-//   X,
-//   ArrowLeft,
-//   Mail,
-// } from "lucide-react";
-// import { format } from "date-fns";
-// import { getMulank, getBhagyank } from "@/lib/name-check/lo-shu";
-// import type { DateRange } from "react-day-picker";
-
-// import { AdminPage } from "@/components/admin/AdminPage";
-// import { legacyDatabase as supabase } from "@/lib/legacy-database-client";
-// import { useToast } from "@/hooks/use-toast";
-
-// import { Button } from "@/components/ui/button";
-// import { Input } from "@/components/ui/input";
-// import { Badge } from "@/components/ui/badge";
-// import { Card, CardContent } from "@/components/ui/card";
-// import { Skeleton } from "@/components/ui/skeleton";
-// import { Label } from "@/components/ui/label";
-// import { Checkbox } from "@/components/ui/checkbox";
-// import { Calendar } from "@/components/ui/calendar";
-// import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-// import {
-//   Select,
-//   SelectContent,
-//   SelectItem,
-//   SelectTrigger,
-//   SelectValue,
-// } from "@/components/ui/select";
-// import {
-//   Dialog,
-//   DialogContent,
-//   DialogDescription,
-//   DialogFooter,
-//   DialogHeader,
-//   DialogTitle,
-// } from "@/components/ui/dialog";
-// import {
-//   AlertDialog,
-//   AlertDialogAction,
-//   AlertDialogCancel,
-//   AlertDialogContent,
-//   AlertDialogDescription,
-//   AlertDialogFooter,
-//   AlertDialogHeader,
-//   AlertDialogTitle,
-// } from "@/components/ui/alert-dialog";
-// import {
-//   DropdownMenu,
-//   DropdownMenuContent,
-//   DropdownMenuItem,
-//   DropdownMenuLabel,
-//   DropdownMenuSeparator,
-//   DropdownMenuTrigger,
-// } from "@/components/ui/dropdown-menu";
-// import { Textarea } from "@/components/ui/textarea";
-
-// import {
-//   generateNameCorrectionReportPdf,
-//   nameCorrectionReportPdfToBlob,
-//   computeNameCorrectionReportContent,
-//   NAME_CORRECTION_PREFERENCE_OPTIONS,
-//   type NameCorrectionPreference,
-//   type NameCorrectionReportContent,
-// } from "@/components/NameCorrectionReportGenerator";
-
-// /* ------------------------------------------------------------------ */
-// /*  Types                                                              */
-// /* ------------------------------------------------------------------ */
-
-// type ReportStatus = "draft" | "generating" | "completed" | "failed" | "archived";
-
-// interface NameCorrectionReportRow {
-//   id: string;
-//   report_id: string;
-//   customer_name: string;
-//   first_name: string | null;
-//   middle_name: string | null;
-//   last_name: string | null;
-//   is_middle_name_father_husband: boolean;
-//   email: string;
-//   phone: string;
-//   dob: string;
-//   gender: string;
-//   /** Candidate new names (full name in one box) compared on the New Name Recommendation pages. */
-//   option1_name: string | null;
-//   option2_name: string | null;
-//   /** Form dropdown: NA / Option 1 / Option 2 / Both. */
-//   preference: NameCorrectionPreference | null;
-//   status: ReportStatus;
-//   pdf_url: string | null;
-//   /** Admin's saved correction of the computed report content, if any. NULL = PDF uses the live rule-engine calculation. */
-//   content_overrides: NameCorrectionReportContent | null;
-//   /** Who last generated/regenerated the PDF — admin's auth UUID, resolved to a display name via `profiles.full_name`. */
-//   generated_by: string | null;
-//   created_at: string;
-//   updated_at: string;
-// }
-
-// interface ReportFormValues {
-//   first_name: string;
-//   middle_name: string;
-//   last_name: string;
-//   is_middle_name_father_husband: boolean;
-//   email: string;
-//   phone: string;
-//   dob: string;
-//   gender: string;
-//   option1_name: string;
-//   option2_name: string;
-//   preference: NameCorrectionPreference;
-//   status: ReportStatus;
-// }
-
-// const EMPTY_FORM: ReportFormValues = {
-//   first_name: "",
-//   middle_name: "",
-//   last_name: "",
-//   is_middle_name_father_husband: false,
-//   email: "",
-//   phone: "",
-//   dob: "",
-//   gender: "",
-//   option1_name: "",
-//   option2_name: "",
-//   preference: "na",
-//   status: "draft",
-// };
-
-// /** Combines First/Middle/Last into the single display/search name used elsewhere. */
-// function buildCustomerName(values: { first_name: string; middle_name: string; last_name: string }): string {
-//   return [values.first_name, values.middle_name, values.last_name].map((s) => s.trim()).filter(Boolean).join(" ");
-// }
-
-// const CREATE_DRAFT_KEY = "name-correction-create-report-draft";
-
-// /** Loads a saved in-progress "Generate Report" form draft from localStorage, if any. */
-// function loadCreateDraft(): ReportFormValues {
-//   try {
-//     const raw = window.localStorage.getItem(CREATE_DRAFT_KEY);
-//     if (!raw) return EMPTY_FORM;
-//     const parsed = JSON.parse(raw);
-//     return { ...EMPTY_FORM, ...parsed };
-//   } catch {
-//     return EMPTY_FORM;
-//   }
-// }
-
-// function clearCreateDraft() {
-//   try {
-//     window.localStorage.removeItem(CREATE_DRAFT_KEY);
-//   } catch {
-//     // Ignore.
-//   }
-// }
-
-// const CREATE_OPEN_KEY = "name-correction-create-report-open";
-
-// function loadCreateOpenFlag(): boolean {
-//   try {
-//     return window.localStorage.getItem(CREATE_OPEN_KEY) === "1";
-//   } catch {
-//     return false;
-//   }
-// }
-
-
-
-
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import {
@@ -2314,6 +2150,9 @@ interface NameCorrectionReportRow {
   /** Candidate new names (full name in one box) compared on the New Name Recommendation pages. */
   option1_name: string | null;
   option2_name: string | null;
+  /** Per-option tick: that option's middle name is the father's / husband's (not counted in the numbers). NULL on reports saved before this existed. */
+  option1_middle_is_father?: boolean | null;
+  option2_middle_is_father?: boolean | null;
   /** Form dropdown: NA / Option 1 / Option 2 / Both. */
   preference: NameCorrectionPreference | null;
   status: ReportStatus;
@@ -2337,6 +2176,8 @@ interface ReportFormValues {
   gender: string;
   option1_name: string;
   option2_name: string;
+  option1_middle_is_father: boolean;
+  option2_middle_is_father: boolean;
   /** When true, Option 2 is "NA" (single-name report). option2_name is saved as null. */
   option2_na: boolean;
   preference: NameCorrectionPreference;
@@ -2354,6 +2195,8 @@ const EMPTY_FORM: ReportFormValues = {
   gender: "",
   option1_name: "",
   option2_name: "",
+  option1_middle_is_father: false,
+  option2_middle_is_father: false,
   option2_na: false,
   preference: "na",
   status: "draft",
@@ -2742,6 +2585,8 @@ export default function NameCorrectionReports() {
           gender: createForm.gender,
           option1_name: createForm.option1_name.trim(),
           option2_name: createForm.option2_na ? null : createForm.option2_name.trim(),
+          option1_middle_is_father: createForm.option1_middle_is_father,
+          option2_middle_is_father: createForm.option2_na ? false : createForm.option2_middle_is_father,
           preference: createForm.option2_na ? "na" : createForm.preference,
           status: createForm.status,
           pdf_url: null,
@@ -2784,6 +2629,9 @@ export default function NameCorrectionReports() {
       gender: report.gender ?? "",
       option1_name: report.option1_name ?? "",
       option2_name: report.option2_name ?? "",
+      // Old reports (NULL): start from the old single dropdown so editing doesn't silently change their numbers.
+      option1_middle_is_father: report.option1_middle_is_father ?? report.is_middle_name_father_husband ?? false,
+      option2_middle_is_father: report.option2_middle_is_father ?? report.is_middle_name_father_husband ?? false,
       option2_na: !(report.option2_name ?? "").trim(),
       preference: report.preference ?? "na",
       status: report.status,
@@ -2808,6 +2656,8 @@ export default function NameCorrectionReports() {
           gender: editForm.gender,
           option1_name: editForm.option1_name.trim() || null,
           option2_name: editForm.option2_na ? null : editForm.option2_name.trim() || null,
+          option1_middle_is_father: editForm.option1_middle_is_father,
+          option2_middle_is_father: editForm.option2_na ? false : editForm.option2_middle_is_father,
           preference: editForm.option2_na ? "na" : editForm.preference,
           status: editForm.status,
           updated_at: new Date().toISOString(),
@@ -2898,6 +2748,8 @@ export default function NameCorrectionReports() {
         gender: report.gender,
         option1Name: report.option1_name ?? undefined,
         option2Name: report.option2_name ?? undefined,
+        option1MiddleIsFather: report.option1_middle_is_father ?? null,
+        option2MiddleIsFather: report.option2_middle_is_father ?? null,
         preference: report.preference ?? undefined,
         generatedDate: new Date().toISOString(),
         contentOverride: report.content_overrides ?? undefined,
@@ -3024,6 +2876,8 @@ export default function NameCorrectionReports() {
         gender: viewTarget.gender,
         option1Name: viewTarget.option1_name ?? undefined,
         option2Name: viewTarget.option2_name ?? undefined,
+        option1MiddleIsFather: viewTarget.option1_middle_is_father ?? null,
+        option2MiddleIsFather: viewTarget.option2_middle_is_father ?? null,
         preference: viewTarget.preference ?? undefined,
         generatedDate: new Date().toISOString(),
         contentOverride: contentEditForm,
@@ -4175,6 +4029,16 @@ function ReportForm({
           onChange={(e) => set("option1_name", e.target.value)}
           placeholder="Full new name, e.g. Shanvi S Das"
         />
+        {values.option1_name.trim() && (
+          <label htmlFor="option1_middle_is_father" className="mt-2 flex cursor-pointer items-center gap-2 text-sm">
+            <Checkbox
+              id="option1_middle_is_father"
+              checked={values.option1_middle_is_father}
+              onCheckedChange={(c) => set("option1_middle_is_father", c === true)}
+            />
+            Middle name in Option 1 is Father's / Husband's name (don't count it in the calculation)
+          </label>
+        )}
       </div>
       <div className="sm:col-span-2">
         <div className="flex items-center justify-between gap-3">
@@ -4202,6 +4066,16 @@ function ReportForm({
           disabled={values.option2_na}
           placeholder={values.option2_na ? "NA — only Option 1 will appear in the report" : "Full new name, e.g. Shanvi Dass"}
         />
+        {!values.option2_na && values.option2_name.trim() && (
+          <label htmlFor="option2_middle_is_father" className="mt-2 flex cursor-pointer items-center gap-2 text-sm">
+            <Checkbox
+              id="option2_middle_is_father"
+              checked={values.option2_middle_is_father}
+              onCheckedChange={(c) => set("option2_middle_is_father", c === true)}
+            />
+            Middle name in Option 2 is Father's / Husband's name (don't count it in the calculation)
+          </label>
+        )}
       </div>
       <div className="sm:col-span-2">
         <Label htmlFor="preference">Preference</Label>
@@ -4238,3 +4112,4 @@ function ReportForm({
     </div>
   );
 }
+
