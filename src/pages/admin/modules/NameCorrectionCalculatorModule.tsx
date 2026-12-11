@@ -1,9 +1,14 @@
+
+
 // import { useEffect, useMemo, useState } from "react";
 // import { useNavigate, useSearchParams } from "react-router-dom";
 // import { Download, Loader2, Sparkles, TriangleAlert } from "lucide-react";
 // import { AdminPage } from "@/components/admin/AdminPage";
 // import { Button } from "@/components/ui/button";
 // import { Badge } from "@/components/ui/badge";
+// import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+// import { NameCorrectionCasesPanel } from "@/components/admin/NameCorrectionCasesPanel";
+// import { findNcCaseByOrder, NC_STATUS_META, NC_STATUS_ORDER, saveNcCase, setNcStatus, type NcCaseRow, type NcStatus } from "@/lib/name-correction/cases";
 // import { LoShuGrid } from "@/components/admin/LoShuGrid";
 // import { buildNameFinderProfile, type Gender } from "@/lib/swar/nameFinder";
 // import { Input } from "@/components/ui/input";
@@ -136,6 +141,8 @@
 //     setEmail(String(snap.email ?? s.email ?? "").trim());
 //     setPhone(String(snap.whatsapp ?? s.whatsapp ?? snap.mobile ?? o.customer_phone ?? "").trim());
 //     setResults([]); setEdits({}); setOpt1(""); setOpt2(""); setOpt1Touched(false); setOpt2Touched(false); setOpt2Na(false);
+//     setCaseId(null); setCaseStatus("new");
+//     void findNcCaseByOrder(supabase as any, String(o.id)).then((row) => { if (row) { setCaseId(row.id); setCaseStatus(row.status); } }).catch(() => undefined);
 //     toast(found.iso
 //       ? { title: "Order loaded", description: o.customer_name || "Customer details filled from the order." }
 //       : { title: "Order loaded, but the date of birth is missing", description: found.raw ? `The order has “${found.raw}”, which could not be read. Enter the date of birth by hand.` : "This order has no date of birth. Enter it by hand.", variant: "destructive" });
@@ -158,6 +165,13 @@
 //     return () => { cancelled = true; };
 //     // eslint-disable-next-line react-hooks/exhaustive-deps
 //   }, [orderParam]);
+
+//   // ---- Cases & Status (same idea as the Swar page) ----
+//   const [tab, setTab] = useState("calculator");
+//   const [caseId, setCaseId] = useState<string | null>(null);
+//   const [caseStatus, setCaseStatus] = useState<NcStatus>("new");
+//   const [casesTick, setCasesTick] = useState(0);
+//   const [recheck, setRecheck] = useState(false);
 
 //   // ---- Step 2: Mulank / Bhagyank / Kua, surname block, combination table and Lo Shu grid (same engine as the Swar page) ----
 //   const currentFullName = [first, middle, last].map((x) => x.trim()).filter(Boolean).join(" ");
@@ -204,17 +218,24 @@
 //   const checkNames = () => {
 //     const list = parseNames(namesRaw).filter((n) => n.trim().toLowerCase() !== first.trim().toLowerCase());
 //     if (!dob) { toast({ title: "Date of birth missing", description: "Fill Step 1 first.", variant: "destructive" }); return; }
-//     if (!list.length) { toast({ title: "Enter the other names to check", description: "The current name from Step 1 is already shown in the table.", variant: "destructive" }); return; }
+//     if (!list.length) {
+//       // Nothing else to check: the current name is already in the table, so just save the case.
+//       if (currentRow) { void persist("names_checked", { namesRaw }); toast({ title: "Case saved", description: "Only the current name was checked." }); return; }
+//       toast({ title: "Enter the names to check", variant: "destructive" }); return;
+//     }
 //     setEdits({});
 //     const rows = list.map((n) => summariseName(dob, n, surnameText, targetNo));
 //     setResults(rows);
 //     // Step 3 fills itself: the first checked name becomes Option 1, the second Option 2 (the corrected spelling when there is one).
 //     const asOption = (r: NameSummary) => fullOption(capName(r.corrected?.name || r.name));
 //     if (!opt1Touched && rows[0] && !rows[0].error) setOpt1(asOption(rows[0]));
+//     const o1 = !opt1Touched && rows[0] && !rows[0].error ? asOption(rows[0]) : opt1;
+//     let o2 = opt2, na = opt2Na;
 //     if (!opt2Touched) {
-//       if (rows[1] && !rows[1].error) { setOpt2Na(false); setOpt2(asOption(rows[1])); }
-//       else if (rows.length === 1) { setOpt2(""); setOpt2Na(true); }
+//       if (rows[1] && !rows[1].error) { na = false; o2 = asOption(rows[1]); setOpt2Na(false); setOpt2(o2); }
+//       else if (rows.length === 1) { o2 = ""; na = true; setOpt2(""); setOpt2Na(true); }
 //     }
+//     void persist("names_checked", { namesRaw, opt1: o1, opt2: o2, opt2Na: na });
 //   };
 //   const correctedOf = (r: NameSummary) => (r.name in edits ? edits[r.name].trim() : r.corrected?.name ?? "");
 
@@ -229,6 +250,64 @@
 //   const fullOption = (firstName: string) => [firstName, middle, last].map((x) => x.trim()).filter(Boolean).join(" ");
 
 //   // ---- Step 4: create the report ----
+//   const caseState = (over: Record<string, any> = {}) => ({
+//     first, middle, last, middleIsFather, fatherName, dob, gender, email, phone, namesRaw, edits,
+//     opt1, opt2, opt2Na, preference, number, reportType, firstAlphabet, ...over,
+//   });
+//   /** Saves the case (created on the first save) and moves its status forward. A failure only shows a message. */
+//   const persist = async (status?: NcStatus, over: Record<string, any> = {}, extra: Record<string, any> = {}) => {
+//     try {
+//       const row = await saveNcCase(supabase as any, {
+//         id: caseId, orderId: orderId || null, customerName: currentFullName, phone, dob,
+//         packageLabel: reportType === "complete-blueprint" ? "Complete Blueprint" : "Name Correction",
+//         status, data: { state: caseState(over), ...extra },
+//       });
+//       setCaseId(row.id); setCaseStatus(row.status); setCasesTick((t) => t + 1);
+//     } catch (e: any) {
+//       toast({ title: "Could not save the case", description: e?.message ?? "Run the name_correction_cases SQL migration first.", variant: "destructive" });
+//     }
+//   };
+//   const openCase = (row: NcCaseRow) => {
+//     const st = (row.data?.state ?? row.data?.details ?? {}) as Record<string, any>;
+//     const saved = !!row.data?.state;
+//     setCaseId(row.id); setCaseStatus(row.status); setOrderId(row.order_id ?? "");
+//     setFirst(String(st.first ?? "")); setMiddle(String(st.middle ?? "")); setLast(String(st.last ?? ""));
+//     setMiddleIsFather(!!st.middleIsFather); setFatherName(String(st.fatherName ?? ""));
+//     setDob(String(st.dob ?? row.dob ?? "")); setGender(String(st.gender ?? "")); setEmail(String(st.email ?? "")); setPhone(String(st.phone ?? row.phone ?? ""));
+//     setNamesRaw(String(st.namesRaw ?? "")); setEdits((st.edits ?? {}) as Record<string, string>);
+//     setOpt1(String(st.opt1 ?? "")); setOpt2(String(st.opt2 ?? "")); setOpt2Na(!!st.opt2Na);
+//     setOpt1Touched(saved && !!st.opt1); setOpt2Touched(saved && (!!st.opt2 || !!st.opt2Na));
+//     setPreference((st.preference as NameCorrectionPreference) ?? "na");
+//     if (st.number) setNumber(String(st.number));
+//     setReportType(st.reportType === "complete-blueprint" ? "complete-blueprint" : "name-correction");
+//     setFirstAlphabet(String(st.firstAlphabet ?? ""));
+//     setResults([]); setRecheck(true);
+//     setTab("calculator");
+//   };
+//   const newCase = () => {
+//     setCaseId(null); setCaseStatus("new"); setOrderId(""); setLookup(""); setOrders([]);
+//     setFirst(""); setMiddle(""); setLast(""); setMiddleIsFather(false); setFatherName(""); setDob(""); setGender(""); setEmail(""); setPhone("");
+//     setNamesRaw(""); setResults([]); setEdits({}); setOpt1(""); setOpt2(""); setOpt2Na(false); setOpt1Touched(false); setOpt2Touched(false);
+//     setPreference("na"); setReportType("name-correction"); setFirstAlphabet("");
+//   };
+//   const setStatusManual = async (st: NcStatus) => {
+//     if (!caseId) { toast({ title: "Save the case first", description: "Check the names once (Step 2); that saves the case.", variant: "destructive" }); return; }
+//     try {
+//       const { data } = await (supabase as any).from("name_correction_cases").select("*").eq("id", caseId).maybeSingle();
+//       if (!data) return;
+//       const saved = await setNcStatus(supabase as any, data as NcCaseRow, st);
+//       setCaseStatus(saved.status); setCasesTick((t) => t + 1);
+//     } catch (e: any) { toast({ title: "Could not change status", description: e?.message, variant: "destructive" }); }
+//   };
+//   // A reopened case rebuilds its table of checked names once its details are back in place.
+//   useEffect(() => {
+//     if (!recheck) return;
+//     setRecheck(false);
+//     const list = parseNames(namesRaw).filter((n) => n.trim().toLowerCase() !== first.trim().toLowerCase());
+//     if (dob && list.length) setResults(list.map((n) => summariseName(dob, n, surnameText, targetNo)));
+//     // eslint-disable-next-line react-hooks/exhaustive-deps
+//   }, [recheck]);
+
 //   const [creating, setCreating] = useState(false);
 //   const [reportType, setReportType] = useState<"name-correction" | "complete-blueprint">("name-correction");
 //   const [firstAlphabet, setFirstAlphabet] = useState("");
@@ -260,6 +339,7 @@
 //       if (reportType === "name-correction") {
 //         const { data, error } = await (legacyDatabase as any).from("name_correction_reports").insert({ report_id: generateReportId(), ...common }).select("id, report_id").single();
 //         if (error) throw error;
+//         await persist("report_created", {}, { reportId: data?.report_id, reportTable: "name_correction_reports" });
 //         toast({ title: "Name Correction report created", description: `${data?.report_id ?? ""}: open it in Name Correction Reports and generate the PDF.` });
 //         navigate("/admin/reports/name-correction");
 //       } else {
@@ -273,6 +353,7 @@
 //           order_id: orderId || null,
 //         }).select("id, report_id").single();
 //         if (error) throw error;
+//         await persist("report_created", {}, { reportId: data?.report_id, reportTable: "complete_baby_blueprint_reports" });
 //         toast({ title: "Complete Blueprint report created", description: `${data?.report_id ?? ""}: open it in Complete Baby Blueprint reports and generate the PDF.` });
 //         navigate("/admin/reports/complete-baby-blueprint");
 //       }
@@ -281,8 +362,33 @@
 //     } finally { setCreating(false); }
 //   };
 
+//   const meta = NC_STATUS_META[caseStatus];
 //   return (
-//     <div className="space-y-6">
+//     <Tabs value={tab} onValueChange={setTab} className="space-y-4">
+//       <TabsList>
+//         <TabsTrigger value="calculator">Calculator</TabsTrigger>
+//         <TabsTrigger value="cases">Cases &amp; Status</TabsTrigger>
+//       </TabsList>
+
+//       <TabsContent value="cases" className="space-y-4">
+//         <NameCorrectionCasesPanel onOpen={openCase} refreshKey={casesTick} />
+//       </TabsContent>
+
+//       <TabsContent value="calculator" forceMount className="space-y-6 data-[state=inactive]:hidden">
+//       <div className="flex flex-wrap items-center gap-3 rounded-md border bg-card p-3">
+//         <span className="text-sm text-muted-foreground">Case status</span>
+//         <Badge variant="outline" className={`${meta.badge} whitespace-nowrap`}>{meta.label}</Badge>
+//         <Select value={caseStatus} onValueChange={(v) => void setStatusManual(v as NcStatus)}>
+//           <SelectTrigger className="h-8 w-56"><SelectValue /></SelectTrigger>
+//           <SelectContent>
+//             {NC_STATUS_ORDER.map((st) => (
+//               <SelectItem key={st} value={st}><span className="flex items-center gap-2"><span className={`inline-block h-2 w-2 rounded-full ${NC_STATUS_META[st].dot}`} />{NC_STATUS_META[st].label}</span></SelectItem>
+//             ))}
+//           </SelectContent>
+//         </Select>
+//         <Button size="sm" variant="outline" onClick={newCase}>New case</Button>
+//         <span className="text-xs text-muted-foreground">Moves forward automatically (names checked, report created, PDF generated). Change it by hand if needed.</span>
+//       </div>
 //       <AdminPage title="Step 1 · Customer details" description="Fetch the order to fill the details automatically, or type them by hand. Every field can be edited.">
 //         <div className="space-y-3">
 //           <p className="text-xs text-muted-foreground">Either fetch the order (details fill themselves) or type everything by hand below.</p>
@@ -472,7 +578,8 @@
 //         <label className="mt-3 flex items-center gap-2 text-sm"><input type="checkbox" checked={opt2Na} onChange={(e) => setOpt2Na(e.target.checked)} />Option 2 is NA</label>
 //         <div className="mt-4"><Button onClick={createReport} disabled={creating}>{creating && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}{reportType === "name-correction" ? "Create Name Correction report" : "Create Complete Blueprint report"}</Button></div>
 //       </AdminPage>
-//     </div>
+//       </TabsContent>
+//     </Tabs>
 //   );
 // }
 
@@ -617,7 +724,7 @@ export default function NameCorrectionCalculatorModule() {
     setGender(/^(f|girl|female)/.test(g) ? "Female" : /^(m|boy|male)/.test(g) ? "Male" : "");
     setEmail(String(snap.email ?? s.email ?? "").trim());
     setPhone(String(snap.whatsapp ?? s.whatsapp ?? snap.mobile ?? o.customer_phone ?? "").trim());
-    setResults([]); setEdits({}); setOpt1(""); setOpt2(""); setOpt1Touched(false); setOpt2Touched(false); setOpt2Na(false);
+    setResults([]); setEdits({}); setOpt1(""); setOpt2(""); setOpt1Touched(false); setOpt2Touched(false); setOpt2Na(false); setOpt1Father(null); setOpt2Father(null);
     setCaseId(null); setCaseStatus("new");
     void findNcCaseByOrder(supabase as any, String(o.id)).then((row) => { if (row) { setCaseId(row.id); setCaseStatus(row.status); } }).catch(() => undefined);
     toast(found.iso
@@ -676,6 +783,12 @@ export default function NameCorrectionCalculatorModule() {
   const [opt1Touched, setOpt1Touched] = useState(false);   // typed / chosen by hand: Check names then leaves it alone
   const [opt2Touched, setOpt2Touched] = useState(false);
   const [opt2Na, setOpt2Na] = useState(false);
+  // Per-option tick: "middle name in THIS option is the father's / husband's" (not counted in the numbers).
+  // null = not touched yet -> follows the Step 1 checkbox, so Option 1 and Option 2 can differ once the admin ticks.
+  const [opt1Father, setOpt1Father] = useState<boolean | null>(null);
+  const [opt2Father, setOpt2Father] = useState<boolean | null>(null);
+  const opt1IsFather = opt1Father ?? middleIsFather;
+  const opt2IsFather = opt2Father ?? middleIsFather;
   const [preference, setPreference] = useState<NameCorrectionPreference>("na");
 
   const surnameText = last.trim();
@@ -729,7 +842,7 @@ export default function NameCorrectionCalculatorModule() {
   // ---- Step 4: create the report ----
   const caseState = (over: Record<string, any> = {}) => ({
     first, middle, last, middleIsFather, fatherName, dob, gender, email, phone, namesRaw, edits,
-    opt1, opt2, opt2Na, preference, number, reportType, firstAlphabet, ...over,
+    opt1, opt2, opt2Na, opt1Father, opt2Father, preference, number, reportType, firstAlphabet, ...over,
   });
   /** Saves the case (created on the first save) and moves its status forward. A failure only shows a message. */
   const persist = async (status?: NcStatus, over: Record<string, any> = {}, extra: Record<string, any> = {}) => {
@@ -753,6 +866,7 @@ export default function NameCorrectionCalculatorModule() {
     setDob(String(st.dob ?? row.dob ?? "")); setGender(String(st.gender ?? "")); setEmail(String(st.email ?? "")); setPhone(String(st.phone ?? row.phone ?? ""));
     setNamesRaw(String(st.namesRaw ?? "")); setEdits((st.edits ?? {}) as Record<string, string>);
     setOpt1(String(st.opt1 ?? "")); setOpt2(String(st.opt2 ?? "")); setOpt2Na(!!st.opt2Na);
+    setOpt1Father(typeof st.opt1Father === "boolean" ? st.opt1Father : null); setOpt2Father(typeof st.opt2Father === "boolean" ? st.opt2Father : null);
     setOpt1Touched(saved && !!st.opt1); setOpt2Touched(saved && (!!st.opt2 || !!st.opt2Na));
     setPreference((st.preference as NameCorrectionPreference) ?? "na");
     if (st.number) setNumber(String(st.number));
@@ -764,7 +878,7 @@ export default function NameCorrectionCalculatorModule() {
   const newCase = () => {
     setCaseId(null); setCaseStatus("new"); setOrderId(""); setLookup(""); setOrders([]);
     setFirst(""); setMiddle(""); setLast(""); setMiddleIsFather(false); setFatherName(""); setDob(""); setGender(""); setEmail(""); setPhone("");
-    setNamesRaw(""); setResults([]); setEdits({}); setOpt1(""); setOpt2(""); setOpt2Na(false); setOpt1Touched(false); setOpt2Touched(false);
+    setNamesRaw(""); setResults([]); setEdits({}); setOpt1(""); setOpt2(""); setOpt2Na(false); setOpt1Touched(false); setOpt2Touched(false); setOpt1Father(null); setOpt2Father(null);
     setPreference("na"); setReportType("name-correction"); setFirstAlphabet("");
   };
   const setStatusManual = async (st: NcStatus) => {
@@ -809,6 +923,8 @@ export default function NameCorrectionCalculatorModule() {
         gender,
         option1_name: opt1.trim(),
         option2_name: opt2Na ? null : opt2.trim(),
+        option1_middle_is_father: opt1IsFather,
+        option2_middle_is_father: opt2Na ? false : opt2IsFather,
         preference: opt2Na ? "na" : preference,
         status: "draft",
         pdf_url: null,
@@ -1042,8 +1158,20 @@ export default function NameCorrectionCalculatorModule() {
           <p className="mt-1 text-xs text-muted-foreground">These come from Step 1. Option 1 and Option 2 fill themselves from the names checked in Step 2 (first name = Option 1, second = Option 2); you can still change them.</p>
         </div>
         <div className="grid gap-4 md:grid-cols-3">
-          <div><Label>Option 1 name (full name)</Label><Input value={opt1} onChange={(e) => { setOpt1Touched(true); setOpt1(e.target.value); }} /></div>
-          <div><Label>Option 2 name (full name)</Label><Input value={opt2} disabled={opt2Na} onChange={(e) => { setOpt2Touched(true); setOpt2(e.target.value); }} /></div>
+          <div>
+            <Label>Option 1 name (full name)</Label>
+            <Input value={opt1} onChange={(e) => { setOpt1Touched(true); setOpt1(e.target.value); }} />
+            {opt1.trim() && (
+              <label className="mt-2 flex items-center gap-2 text-xs"><input type="checkbox" checked={opt1IsFather} onChange={(e) => setOpt1Father(e.target.checked)} />Middle name in Option 1 is father’s / husband’s name (don’t count it)</label>
+            )}
+          </div>
+          <div>
+            <Label>Option 2 name (full name)</Label>
+            <Input value={opt2} disabled={opt2Na} onChange={(e) => { setOpt2Touched(true); setOpt2(e.target.value); }} />
+            {!opt2Na && opt2.trim() && (
+              <label className="mt-2 flex items-center gap-2 text-xs"><input type="checkbox" checked={opt2IsFather} onChange={(e) => setOpt2Father(e.target.checked)} />Middle name in Option 2 is father’s / husband’s name (don’t count it)</label>
+            )}
+          </div>
           <div>
             <Label>Preference</Label>
             <Select value={opt2Na ? "na" : preference} onValueChange={(v) => setPreference(v as NameCorrectionPreference)} disabled={opt2Na}>
