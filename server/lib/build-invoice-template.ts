@@ -611,7 +611,7 @@ const customerStateName =
   // that was pasted into the config field, regardless of which of the three
   // sources above ends up being used.
   const resolvedWebsite =
-    stripMarkdownLink(order.source_website ? String(order.source_website) : undefined) ||
+    stripMarkdownLink(order.source_website ? String(order.source_website).replace('shop.ankshaastra.com', 'ankshaastra.in') : undefined) ||
     stripMarkdownLink(configExtras.website_url) ||
     siteUrl.replace(/^https?:\/\//, '');
  
