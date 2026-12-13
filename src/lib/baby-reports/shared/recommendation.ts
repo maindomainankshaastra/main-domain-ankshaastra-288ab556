@@ -1,3 +1,4 @@
+
 // /**
 //  * NAME RECOMMENDATION (shared across Name Correction, Perfect Baby Name, and
 //  * Complete Baby Blueprint reports).
@@ -59,6 +60,56 @@
 //   return option1.favorabilityRank < option2.favorabilityRank ? "option1Better" : "option2Better";
 // }
 
+// /**
+//  * Case 4 — Comparison Not Applicable. Used when only ONE name was finalised
+//  * (the other option is empty / "NA"). Client's verbatim copy.
+//  */
+// export const SINGLE_OPTION_BLOCK: string[] = [
+//   "Since only one name has been finalized, a comparison between options is not possible.",
+//   "The name has been analysed on its own merits (first name, full name, and compound numbers) in the sections above.",
+//   "You may confidently go ahead with the name analysed above.",
+// ];
+
+// export type NamePreference = "na" | "option1" | "option2" | "both" | null | undefined;
+
+// /**
+//  * Single source of truth for which recommendation case a report shows.
+//  *  - only one name           -> Case 4 ("single"), preference ignored
+//  *  - preference = Option 1   -> Case 1
+//  *  - preference = Option 2   -> Case 2
+//  *  - preference = Both       -> Case 3
+//  *  - preference = NA / empty -> computed from the numbers
+//  */
+// export function resolveRecommendationCase(args: {
+//   hasOption1: boolean;
+//   hasOption2: boolean;
+//   preference: NamePreference;
+//   computedCase: RecommendationCase;
+// }): RecommendationCase | "single" {
+//   const { hasOption1, hasOption2, preference, computedCase } = args;
+//   if (!(hasOption1 && hasOption2)) return "single";
+//   if (preference === "option1") return "option1Better";
+//   if (preference === "option2") return "option2Better";
+//   if (preference === "both") return "equal";
+//   return computedCase;
+// }
+
+// /**
+//  * Impact Level labels [Option 1, Option 2].
+//  *  - equal (same numerological value / "Both") -> Highest + Highest
+//  *  - preference Option 1 / Option 2 -> chosen one Highest, other High
+//  *  - otherwise the computed labels are kept
+//  */
+// export function impactLabelsForCase(
+//   recCase: RecommendationCase,
+//   preference: NamePreference,
+//   computed: [string, string],
+// ): [string, string] {
+//   if (recCase === "equal") return ["Highest", "Highest"];
+//   if (preference === "option1") return ["Highest", "High"];
+//   if (preference === "option2") return ["High", "Highest"];
+//   return computed;
+// }
 
 
 /**
@@ -92,6 +143,25 @@ export const RECOMMENDATION_BLOCKS: Record<RecommendationCase, string[]> = {
     "You may confidently choose the one that resonates with you the most.",
   ],
 };
+
+/**
+ * "Both" chosen as the preference, but the two options do NOT share the same numbers.
+ * (The "equal" block above claims identical numbers, which would be false here.)
+ */
+export const BOTH_DIFFERENT_NUMBERS_BLOCK: string[] = [
+  "Both options carry strong numerological vibrations that are well aligned with your birth energies.",
+  "Each name brings its own distinct strengths, as explained in the Option 1 and Option 2 pages above.",
+  "You may confidently choose the one that resonates with you the most.",
+];
+
+/** True when both options have the same first name, full name and compound numbers. */
+export function haveSameNumbers(
+  a: { firstNumber: number; fullNumber: number; compound: number } | null | undefined,
+  b: { firstNumber: number; fullNumber: number; compound: number } | null | undefined,
+): boolean {
+  if (!a || !b) return true;
+  return a.firstNumber === b.firstNumber && a.fullNumber === b.fullNumber && a.compound === b.compound;
+}
 
 export interface OptionFacts {
   firstNameNumber: number;
