@@ -347,7 +347,7 @@ function websiteOf(inv: GstrInvoiceRecord): string {
   const row = inv as unknown as Record<string, unknown>;
   const value =
     row.source_website ?? row.website ?? row.site_name ?? row.site ?? row.source_site ?? '';
-  return value ? String(value) : '';
+  return value ? String(value).replace('shop.ankshaastra.com', 'ankshaastra.in') : '';
 }
 
 export async function buildGstr1Workbook(
