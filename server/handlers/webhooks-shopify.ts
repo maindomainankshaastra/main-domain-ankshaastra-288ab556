@@ -23,14 +23,14 @@ type Obj = Record<string, any>;
 // ---------------------------------------------------------------------------------------
 // raw body (needed for the HMAC) — never touch `req.body` first: on Vercel it consumes the stream
 // ---------------------------------------------------------------------------------------
-async function readStream(req: any, timeoutMs = 4000): Promise<string | null> {
+async function readStream(req: any, timeoutMs = 4000): Promise<Buffer | null> {
   return new Promise((resolve) => {
     const chunks: Buffer[] = [];
     const timer = setTimeout(() => resolve(null), timeoutMs);
     req.on('data', (c: Buffer | string) => chunks.push(Buffer.isBuffer(c) ? c : Buffer.from(c)));
     req.on('end', () => {
       clearTimeout(timer);
-      resolve(Buffer.concat(chunks).toString('utf8'));
+      resolve(Buffer.concat(chunks));
     });
     req.on('error', () => {
       clearTimeout(timer);
@@ -39,30 +39,33 @@ async function readStream(req: any, timeoutMs = 4000): Promise<string | null> {
   });
 }
 
-async function getRawBody(req: any): Promise<{ raw: string | null; source: string }> {
-  if (typeof req.rawBody === 'string') return { raw: req.rawBody, source: 'rawBody' };
-  if (Buffer.isBuffer(req.rawBody)) return { raw: req.rawBody.toString('utf8'), source: 'rawBody' };
+async function getRawBody(req: any): Promise<{ raw: string | null; buf: Buffer | null; source: string }> {
+  if (typeof req.rawBody === 'string') return { raw: req.rawBody, buf: Buffer.from(req.rawBody, 'utf8'), source: 'rawBody' };
+  if (Buffer.isBuffer(req.rawBody)) return { raw: req.rawBody.toString('utf8'), buf: req.rawBody, source: 'rawBody' };
 
   if (req.readable && !req.readableEnded && typeof req.on === 'function') {
-    const raw = await readStream(req);
-    if (raw !== null) return { raw, source: 'stream' };
+    const buf = await readStream(req);
+    if (buf !== null) return { raw: buf.toString('utf8'), buf, source: 'stream' };
   }
-  if (typeof req.body === 'string') return { raw: req.body, source: 'body-string' };
-  if (Buffer.isBuffer(req.body)) return { raw: req.body.toString('utf8'), source: 'body-buffer' };
-  if (req.body && typeof req.body === 'object') return { raw: JSON.stringify(req.body), source: 'body-reserialised' };
-  return { raw: null, source: 'none' };
+  if (typeof req.body === 'string') return { raw: req.body, buf: Buffer.from(req.body, 'utf8'), source: 'body-string' };
+  if (Buffer.isBuffer(req.body)) return { raw: req.body.toString('utf8'), buf: req.body, source: 'body-buffer' };
+  if (req.body && typeof req.body === 'object') {
+    const raw = JSON.stringify(req.body);
+    return { raw, buf: Buffer.from(raw, 'utf8'), source: 'body-reserialised' };
+  }
+  return { raw: null, buf: null, source: 'none' };
 }
 
-function validSignature(raw: string, header: string | undefined, secret: string): boolean {
+function validSignature(body: Buffer | string, header: string | undefined, secret: string): boolean {
   if (!header) return false;
-  const expected = crypto.createHmac('sha256', secret).update(raw, 'utf8').digest();
-  let provided: Buffer;
-  try {
-    provided = Buffer.from(header, 'base64');
-  } catch {
-    return false;
-  }
+  const expected = crypto.createHmac('sha256', secret).update(body).digest();
+  const provided = Buffer.from(header.trim(), 'base64');
   return provided.length === expected.length && crypto.timingSafeEqual(provided, expected);
+}
+
+/** Env values often carry a trailing newline / space or wrapping quotes - strip them. */
+function cleanSecret(v: string | undefined): string {
+  return String(v || '').trim().replace(/^["'`]+|["'`]+$/g, '').trim();
 }
 
 // ---------------------------------------------------------------------------------------
@@ -219,18 +222,28 @@ const isDuplicateError = (v: unknown) => /duplicate key|unique constraint/i.test
 export default async function handler(req: any, res: any) {
   if (req.method !== 'POST') return res.status(405).end();
 
-  const secret = process.env.SHOPIFY_WEBHOOK_SECRET;
+  const rawSecret = process.env.SHOPIFY_WEBHOOK_SECRET;
+  const secret = cleanSecret(rawSecret);
   if (!secret) {
     console.error('[shopify-webhook] SHOPIFY_WEBHOOK_SECRET is not set');
     return res.status(500).json({ error: 'Webhook is not configured' });
   }
 
-  const { raw, source } = await getRawBody(req);
+  const { raw, buf, source } = await getRawBody(req);
   if (raw === null) return res.status(400).json({ error: 'Empty body' });
 
   const signature = (req.headers['x-shopify-hmac-sha256'] as string | undefined) || undefined;
-  if (!validSignature(raw, signature, secret)) {
-    console.warn(`[shopify-webhook] invalid signature (body source: ${source})`);
+  if (!validSignature(buf ?? raw, signature, secret)) {
+    // Diagnostics only - never logs the secret itself.
+    const expectedB64 = crypto.createHmac('sha256', secret).update(buf ?? raw).digest('base64');
+    console.warn(
+      `[shopify-webhook] invalid signature (body source: ${source}) ` +
+        `| headerPresent=${Boolean(signature)} headerLen=${(signature || '').length} ` +
+        `| shop=${String(req.headers['x-shopify-shop-domain'] || '-')} topic=${String(req.headers['x-shopify-topic'] || '-')} ` +
+        `| secretLen=${secret.length} envLenRaw=${String(rawSecret || '').length} ` +
+        `| bodyBytes=${(buf ?? Buffer.from(raw, 'utf8')).length} ` +
+        `| expectedSig=${expectedB64.slice(0, 6)}.. gotSig=${(signature || '').slice(0, 6)}..`,
+    );
     return res.status(401).json({ error: 'Invalid signature', bodySource: source });
   }
 
