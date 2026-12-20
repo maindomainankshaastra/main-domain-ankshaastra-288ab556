@@ -25,6 +25,7 @@ export function canonicalServiceName(raw: unknown): string {
   if (s === 'single') return 'Perfect Baby Name';
   if (s === 'premium') return 'Complete Baby Name Blueprint';
   if (s.includes('business')) return original; // not part of the standard list
+    if (s.includes('whatsapp')) return 'WhatsApp Enquiry';
 
   if (s.includes('name correction') && s.includes('blueprint')) return 'Name Correction + Blueprint';
   if (s.includes('name correction')) return 'Name Correction';
