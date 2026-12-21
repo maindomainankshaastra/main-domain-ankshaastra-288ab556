@@ -2,6 +2,7 @@
 
 
 
+
 // import { useEffect, useMemo, useRef, useState } from "react";
 // import { Copy, Download, FileText, Image as ImageIcon, Loader2, MessageCircle, RefreshCw, Sparkles, TriangleAlert } from "lucide-react";
 // import { AdminPage } from "@/components/admin/AdminPage";
@@ -11,6 +12,8 @@
 // import { Badge } from "@/components/ui/badge";
 // import { Textarea } from "@/components/ui/textarea";
 // import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+// import { CHALDEAN } from "@/lib/swar/chaldean";
+// import { DropdownMenu, DropdownMenuCheckboxItem, DropdownMenuContent, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 // import { useToast } from "@/hooks/use-toast";
 // import { supabase } from "@/integrations/supabase/client";
 // import { calculateSwar, type SwarResult } from "@/lib/swar/swarCalculator";
@@ -190,6 +193,26 @@
 //   const [middle, setMiddle] = useState("");
 //   const [middleNotFather, setMiddleNotFather] = useState(false);
 //   const [preference, setPreference] = useState("");
+//   // Same list as the Empower order form (NAME_STYLE_OPTIONS in OrderFormSection.tsx); the customer can pick up to 2.
+//   const NAME_STYLES = [
+//     "Modern/Contemporary",
+//     "Traditional/Classical",
+//     "Sanskrit/Vedic",
+//     "Mythological/Diety Connected",
+//     "International/GenBeta Style",
+//     "Regional/Marathi",
+//     "Mix of All",
+//   ];
+//   const MAX_STYLES = 2;
+//   // preference text = "Style: A, B. <parents' notes>"; the styles are picked from the dropdown, the notes stay free text.
+//   const prefStyles = (/^Style:\s*([^.]*)\./.exec(preference)?.[1] ?? "").split(",").map((x) => x.trim()).filter(Boolean);
+//   const prefNotes = preference.replace(/^Style:[^.]*\.\s*/, "");
+//   const composePref = (styles: string[], notes: string) => `${styles.length ? `Style: ${styles.join(", ")}.` : ""}${styles.length && notes ? " " : ""}${notes}`;
+//   const toggleStyle = (name: string) => {
+//     if (prefStyles.includes(name)) { setPreference(composePref(prefStyles.filter((x) => x !== name), prefNotes)); return; }
+//     if (prefStyles.length >= MAX_STYLES) { toast({ title: `Select up to ${MAX_STYLES} styles`, description: "Untick one first.", variant: "destructive" }); return; }
+//     setPreference(composePref([...prefStyles, name], prefNotes));
+//   };
 //   const [reportBusy, setReportBusy] = useState(false);
 //   const [reportUrl, setReportUrl] = useState("");
 //   // Package bought (decides how many name slots the report has) + order lookup
@@ -504,6 +527,15 @@
 //     const total = chaldeanRawSum(`${name} ${surnameText}`);
 //     return reduceToSingleDigit(total);
 //   };
+//   /** "total → number" of the name together with the surname, e.g. "45 → 9"; "–" when no surname was entered. */
+//   const fullText = (name: string): string => {
+//     if (!surnameText || !name) return "–";
+//     const total = chaldeanRawSum(`${name} ${surnameText}`);
+//     return total ? `${total} → ${reduceToSingleDigit(total)}` : "–";
+//   };
+//   const capName = (n: string) => n.trim().split(/\s+/).map((w) => w.charAt(0).toUpperCase() + w.slice(1).toLowerCase()).join(" ");
+//   // Chaldean letter chart: 1 -> A I J Q Y ...
+//   const chaldeanChart = Object.entries(CHALDEAN).reduce<Record<number, string[]>>((acc, [l, v]) => { (acc[v] ||= []).push(l); return acc; }, {});
 
 //   /**
 //    * Builds the names report PDF, uploads it and returns its public link (also kept in reportUrl).
@@ -518,11 +550,11 @@
 //       // pressed yet, the names typed in Step 4 are analysed now, so the page is never left empty by mistake.
 //       const source = analysis ?? (dob ? parseNames(chosenRaw).map((n) => summariseName(dob, n, surnameText, targetNo)) : []);
 //       const analysisRows: AnalysisRow[] = source.map((a) => ({
-//         name: a.name,
+//         name: capName(a.name),
 //         firstNo: a.error ? "-" : a.number,
 //         fullNo: fullNumber(a.name) ?? "-",
 //         suitability: a.error ? "-" : SUITABILITY[a.grade],
-//         corrected: correctedOf(a) || undefined,
+//         corrected: correctedOf(a) ? capName(correctedOf(a)) : undefined,
 //       }));
 //       const bytes = await generateNameFinderReport({
 //         dob, time, place, gender: gender as Gender,
@@ -752,7 +784,22 @@
 //               <SelectContent>{[1,2,3,4,5,6,7,8,9].map((n) => <SelectItem key={n} value={String(n)}>{n}</SelectItem>)}</SelectContent>
 //             </Select>
 //           </div>
-//           <div><Label>Name preference (optional)</Label><Input value={preference} onChange={(e) => setPreference(e.target.value)} /></div>
+//           <div>
+//             <Label>Name preference (optional)</Label>
+//             <DropdownMenu>
+//               <DropdownMenuTrigger asChild>
+//                 <Button type="button" variant="outline" className="w-full justify-between font-normal">
+//                   <span className="truncate">{prefStyles.length ? prefStyles.join(", ") : "Select name style (up to 2)"}</span>
+//                 </Button>
+//               </DropdownMenuTrigger>
+//               <DropdownMenuContent align="start">
+//                 {NAME_STYLES.map((o) => (
+//                   <DropdownMenuCheckboxItem key={o} checked={prefStyles.includes(o)} onSelect={(e) => e.preventDefault()} onCheckedChange={() => toggleStyle(o)}>{o}</DropdownMenuCheckboxItem>
+//                 ))}
+//               </DropdownMenuContent>
+//             </DropdownMenu>
+//             <Input className="mt-2" value={prefNotes} onChange={(e) => setPreference(composePref(prefStyles, e.target.value))} placeholder="Parents' notes, e.g. Bengali touch" />
+//           </div>
 //           <div className="flex items-end">
 //             <Button onClick={() => generate("fresh")} disabled={loading} className="w-full">
 //               {loading ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : <Sparkles className="w-4 h-4 mr-2" />}Generate names
@@ -871,15 +918,79 @@
 //         )}
 //       </AdminPage>
 
-//       <AdminPage title="Step 4 · Customer’s chosen names" description="Customer replied with their top names (even ones that were not in your list). Enter them and check every name against the DOB.">
-//         <div className="grid gap-4 md:grid-cols-[1fr_200px_200px_auto]">
+//       <AdminPage title="Step 4 · Customer’s chosen names and analysis" description="Customer replied with their top names (even ones that were not in your list). Enter them and check every name against the DOB. The analysis below fills the “Analysis of name options” page of the report and is not sent to the customer.">
+//         <div className="grid gap-4 md:grid-cols-[1fr_200px_auto]">
 //           <div><Label>Names (comma or new line)</Label><Textarea rows={3} value={chosenRaw} onChange={(e) => setChosenRaw(e.target.value)} /></div>
 //           <div><Label>Surname (optional)</Label><Input value={surname} onChange={(e) => setSurname(e.target.value)} /></div>
-//           <div><Label>Nick name (optional)</Label><Input value={nickName} onChange={(e) => setNickName(e.target.value)} /></div>
 //           <div className="flex items-end"><Button onClick={runAnalysis}><Sparkles className="w-4 h-4 mr-2" />Check names</Button></div>
 //         </div>
 
-//         <div className="mt-6 space-y-3 rounded-md border p-4">
+//         <div className="mt-4 rounded-md border p-3">
+//           <div className="mb-2 text-sm font-medium">Chaldean name number chart</div>
+//           <div className="flex flex-wrap gap-2 text-sm">
+//             {Object.entries(chaldeanChart).map(([v, letters]) => (
+//               <div key={v} className="rounded-md border px-3 py-1"><b className="mr-2">{v}</b>{letters.join(" ")}</div>
+//             ))}
+//           </div>
+//           <p className="mt-2 text-xs text-muted-foreground">Add the numbers of all the letters, then reduce to a single digit (there is no 9 in the chart).</p>
+//         </div>
+
+//         <div className="mt-6">
+//         {!analysis ? (
+//           <p className="text-sm text-muted-foreground">Enter the customer’s names above and press “Check names”.</p>
+//         ) : (
+//           <div className="space-y-2">
+//             <div className="overflow-x-auto rounded-md border">
+//               <table className="w-full text-sm">
+//                 <thead className="bg-muted/50 text-left">
+//                   <tr>
+//                     <th className="p-2">Name</th><th className="p-2">Total → No.</th><th className="p-2">With surname → No.</th><th className="p-2">Suitability</th>
+//                     <th className="p-2">Corrected spelling</th><th className="p-2">Corrected total → No.</th><th className="p-2">Corrected with surname → No.</th>
+//                   </tr>
+//                 </thead>
+//                 <tbody>
+//                   {analysis.map((r) => {
+//                     const corrected = correctedOf(r);
+//                     const cn = corrected ? numberOfName(corrected) : null;
+//                     return (
+//                       <tr key={r.name} className="border-t">
+//                         <td className="p-2 font-medium">{capName(r.name)}</td>
+//                         {r.error ? <td className="p-2 text-destructive" colSpan={6}>{r.error}</td> : (
+//                           <>
+//                             <td className="p-2">{r.total} → {r.number}</td>
+//                             <td className="p-2">{fullText(r.name)}</td>
+//                             <td className={`p-2 font-medium ${r.grade === "good" ? "text-green-700" : r.grade === "ok" ? "text-amber-700" : "text-red-700"}`}>{SUITABILITY[r.grade]}</td>
+//                             <td className="p-2">
+//                               {r.ok ? "–" : (
+//                                 <Input
+//                                   className="h-8 w-44" value={correctionEdits[r.name] ?? r.corrected?.name ?? ""} placeholder={targetNo ? (r.number === targetNo ? `already ${targetNo}, no better spelling found` : `no spelling gives ${targetNo}`) : "no correction found"}
+//                                   onChange={(e) => setCorrectionEdits((m) => ({ ...m, [r.name]: e.target.value }))}
+//                                 />
+//                               )}
+//                             </td>
+//                             <td className="p-2">{cn ? `${cn.total} → ${cn.number}` : "–"}</td>
+//                             <td className="p-2">{corrected ? fullText(corrected) : "–"}</td>
+//                           </>
+//                         )}
+//                       </tr>
+//                     );
+//                   })}
+//                 </tbody>
+//               </table>
+//             </div>
+//             <p className="text-xs text-muted-foreground">
+//               A corrected spelling is offered for every name that is not “Yes”. It only repeats letters the name already has (one or two letters
+//               doubled). {targetNo ? <>It is aimed at first-name number <b>{targetNo}</b>{selectedRow ? <> (→ full {selectedRow.total})</> : null}, the combination selected in Step 3; press another combination there and this table changes. </> : null}
+//               You can type your own spelling in the box; the report uses what is shown here.
+//             </p>
+//           </div>
+//         )}
+//         </div>
+//       </AdminPage>
+
+//       <AdminPage title="Step 5 · Nick name generator" description="3 nick names for every name, on the lucky numbers. The nick name you pick goes to the final report.">
+//         <div className="mb-4 max-w-sm"><Label>Nick name for the report (optional)</Label><Input value={nickName} onChange={(e) => setNickName(e.target.value)} /></div>
+//         <div className="space-y-3 rounded-md border p-4">
 //           <div className="font-medium">Nick name generator</div>
 //           <p className="text-xs text-muted-foreground">3 nick names for every name. Claude suggests them; the code re-checks that each one adds up (Chaldean) to one of the selected lucky numbers.</p>
 //           <div className="grid gap-4 md:grid-cols-3">
@@ -926,63 +1037,13 @@
 //         </div>
 //       </AdminPage>
 
-//       <AdminPage title="Step 5 · Analysis of the customer’s names" description="Taken from the names in Step 4 and the details of this case. It fills the “Analysis of name options” page of the report and is not sent to the customer.">
-//         {!analysis ? (
-//           <p className="text-sm text-muted-foreground">Enter the customer’s names in step 4 and press “Check names”.</p>
-//         ) : (
-//           <div className="space-y-2">
-//             <div className="overflow-x-auto rounded-md border">
-//               <table className="w-full text-sm">
-//                 <thead className="bg-muted/50 text-left">
-//                   <tr>
-//                     <th className="p-2">Name</th><th className="p-2">Total → No.</th><th className="p-2">Suitability</th>
-//                     <th className="p-2">Corrected spelling</th><th className="p-2">Corrected total → No.</th>
-//                   </tr>
-//                 </thead>
-//                 <tbody>
-//                   {analysis.map((r) => {
-//                     const corrected = correctedOf(r);
-//                     const cn = corrected ? numberOfName(corrected) : null;
-//                     return (
-//                       <tr key={r.name} className="border-t">
-//                         <td className="p-2 font-medium">{r.name}</td>
-//                         {r.error ? <td className="p-2 text-destructive" colSpan={4}>{r.error}</td> : (
-//                           <>
-//                             <td className="p-2">{r.total} → {r.number}</td>
-//                             <td className={`p-2 font-medium ${r.grade === "good" ? "text-green-700" : r.grade === "ok" ? "text-amber-700" : "text-red-700"}`}>{SUITABILITY[r.grade]}</td>
-//                             <td className="p-2">
-//                               {r.ok ? "–" : (
-//                                 <Input
-//                                   className="h-8 w-44" value={correctionEdits[r.name] ?? r.corrected?.name ?? ""} placeholder={targetNo ? `no spelling gives ${targetNo}` : "no correction found"}
-//                                   onChange={(e) => setCorrectionEdits((m) => ({ ...m, [r.name]: e.target.value }))}
-//                                 />
-//                               )}
-//                             </td>
-//                             <td className="p-2">{cn ? `${cn.total} → ${cn.number}` : "–"}</td>
-//                           </>
-//                         )}
-//                       </tr>
-//                     );
-//                   })}
-//                 </tbody>
-//               </table>
-//             </div>
-//             <p className="text-xs text-muted-foreground">
-//               A corrected spelling is offered for every name that is not “Yes”. It only repeats letters the name already has (one or two letters
-//               doubled). {targetNo ? <>It is aimed at first-name number <b>{targetNo}</b>{selectedRow ? <> (→ full {selectedRow.total})</> : null}, the combination selected in Step 3; press another combination there and this table changes. </> : null}
-//               You can type your own spelling in the box; the report uses what is shown here.
-//             </p>
-//           </div>
-//         )}
-//       </AdminPage>
-
 //       <AdminPage title="Step 6 · Final report" description="When the customer confirms the final name(s), create the Perfect / Complete report from here. Sending its link marks the case Final Report Shared.">
 //         <SwarFinalReport
 //           key={`${caseId ?? "none"}|${orderId ?? ""}`}
 //           caseId={caseId} orderId={orderId} tier={pkg.tier}
 //           dob={dob} phone={phone} gender={gender}
 //           surname={surname} middle={middle} middleNotFather={middleNotFather}
-//           chosenNames={parseNames(chosenRaw)}
+//           chosenNames={parseNames(chosenRaw).map((n) => { const row = analysis?.find((a) => a.name === n); return capName((row ? correctedOf(row) : "") || n); })}
 //           nickName={nickName}
 //           sendWhatsApp={sendWhatsApp}
 //           onSent={() => { void autoStatus("report_shared"); }}
@@ -993,6 +1054,8 @@
 //     </Tabs>
 //   );
 // }
+
+
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Copy, Download, FileText, Image as ImageIcon, Loader2, MessageCircle, RefreshCw, Sparkles, TriangleAlert } from "lucide-react";
@@ -1246,6 +1309,8 @@ export default function SwarCalculatorModule() {
 
   // ---- step 4: names the customer chose -> analysis ----
   const [chosenRaw, setChosenRaw] = useState("");
+  // Final selection from the Step 4 table, in click order: 1st = Option 1, 2nd = Option 2, then any more the customer wants.
+  const [finalPicks, setFinalPicks] = useState<string[]>([]);
   const [nickName, setNickName] = useState("");   // optional nick name the customer wants (goes to the final report)
 
   // ---- Nick name generator: exactly 3 nick names per name, Claude picks, code verifies the lucky number ----
@@ -1317,7 +1382,7 @@ export default function SwarCalculatorModule() {
   const buildSnapshot = (over: Partial<CaseSnapshot> = {}): CaseSnapshot => ({
     dob, time, place, tz, phone, customerName, swarText, altText,
     gender, surname, middle, middleNotFather, preference, pkg, starts, number,
-    names: names?.names ?? [], namesStats: names?.stats, picked: [...picked], chosenRaw, nickName,
+    names: names?.names ?? [], namesStats: names?.stats, picked: [...picked], chosenRaw, finalPicks, nickName,
     ...over,
   });
   const currentKey = () => `${phoneDigits(phone)}|${dob}`;
@@ -1378,7 +1443,7 @@ export default function SwarCalculatorModule() {
     setGender(d.gender ?? "boy"); setSurname(d.surname ?? ""); setMiddle(d.middle ?? ""); setMiddleNotFather(!!d.middleNotFather);
     setPreference(d.preference ?? ""); if (d.pkg) setPkg(d.pkg); setStarts(d.starts ?? ""); setNumber(d.number ?? "");
     setNames(d.names?.length ? { names: d.names, stats: d.namesStats ?? { rounds: 0, rejected: 0, inputTokens: 0, outputTokens: 0, costUsd: 0, model: "" } } : null);
-    setPicked(new Set(d.picked ?? [])); setChosenRaw(d.chosenRaw ?? ""); setNickName(d.nickName ?? ""); setAnalysis(null); setCorrectionEdits({});
+    setPicked(new Set(d.picked ?? [])); setChosenRaw(d.chosenRaw ?? ""); setFinalPicks(d.finalPicks ?? []); setNickName(d.nickName ?? ""); setAnalysis(null); setCorrectionEdits({});
     setOrderId(row.order_id); setCaseId(row.id); setCaseKey(`${phoneDigits(d.phone ?? row.phone ?? "")}|${d.dob ?? row.dob ?? ""}`);
     setCaseStatusState(row.status); setTab("calculator");
     window.scrollTo({ top: 0, behavior: "smooth" });
@@ -1936,7 +2001,7 @@ export default function SwarCalculatorModule() {
                 <thead className="bg-muted/50 text-left">
                   <tr>
                     <th className="p-2">Name</th><th className="p-2">Total → No.</th><th className="p-2">With surname → No.</th><th className="p-2">Suitability</th>
-                    <th className="p-2">Corrected spelling</th><th className="p-2">Corrected total → No.</th><th className="p-2">Corrected with surname → No.</th>
+                    <th className="p-2">Corrected spelling</th><th className="p-2">Corrected total → No.</th><th className="p-2">Corrected with surname → No.</th><th className="p-2">Select</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -1946,7 +2011,7 @@ export default function SwarCalculatorModule() {
                     return (
                       <tr key={r.name} className="border-t">
                         <td className="p-2 font-medium">{capName(r.name)}</td>
-                        {r.error ? <td className="p-2 text-destructive" colSpan={6}>{r.error}</td> : (
+                        {r.error ? <td className="p-2 text-destructive" colSpan={7}>{r.error}</td> : (
                           <>
                             <td className="p-2">{r.total} → {r.number}</td>
                             <td className="p-2">{fullText(r.name)}</td>
@@ -1961,6 +2026,12 @@ export default function SwarCalculatorModule() {
                             </td>
                             <td className="p-2">{cn ? `${cn.total} → ${cn.number}` : "–"}</td>
                             <td className="p-2">{corrected ? fullText(corrected) : "–"}</td>
+                            <td className="p-2">
+                              <Button type="button" size="sm" className="w-24" variant={finalPicks.includes(r.name) ? "default" : "outline"}
+                                onClick={() => setFinalPicks((cur) => (cur.includes(r.name) ? cur.filter((x) => x !== r.name) : [...cur, r.name]))}>
+                                {finalPicks.includes(r.name) ? `Option ${finalPicks.filter((x) => parseNames(chosenRaw).includes(x)).indexOf(r.name) + 1}` : "Select"}
+                              </Button>
+                            </td>
                           </>
                         )}
                       </tr>
@@ -1973,6 +2044,7 @@ export default function SwarCalculatorModule() {
               A corrected spelling is offered for every name that is not “Yes”. It only repeats letters the name already has (one or two letters
               doubled). {targetNo ? <>It is aimed at first-name number <b>{targetNo}</b>{selectedRow ? <> (→ full {selectedRow.total})</> : null}, the combination selected in Step 3; press another combination there and this table changes. </> : null}
               You can type your own spelling in the box; the report uses what is shown here.
+              Press “Select” to choose the final names: the first is Option 1, the second Option 2. You can select more; the Step 6 report takes Option 1 and 2.
             </p>
           </div>
         )}
@@ -2034,7 +2106,7 @@ export default function SwarCalculatorModule() {
           caseId={caseId} orderId={orderId} tier={pkg.tier}
           dob={dob} phone={phone} gender={gender}
           surname={surname} middle={middle} middleNotFather={middleNotFather}
-          chosenNames={parseNames(chosenRaw).map((n) => { const row = analysis?.find((a) => a.name === n); return capName((row ? correctedOf(row) : "") || n); })}
+          chosenNames={(finalPicks.some((x) => parseNames(chosenRaw).includes(x)) ? finalPicks.filter((x) => parseNames(chosenRaw).includes(x)) : parseNames(chosenRaw)).map((n) => { const row = analysis?.find((a) => a.name === n); return capName((row ? correctedOf(row) : "") || n); })}
           nickName={nickName}
           sendWhatsApp={sendWhatsApp}
           onSent={() => { void autoStatus("report_shared"); }}
@@ -2045,4 +2117,3 @@ export default function SwarCalculatorModule() {
     </Tabs>
   );
 }
-
