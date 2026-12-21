@@ -1309,8 +1309,8 @@ export default function SwarCalculatorModule() {
 
   // ---- step 4: names the customer chose -> analysis ----
   const [chosenRaw, setChosenRaw] = useState("");
-  // Final selection from the Step 4 table, in click order: 1st = Option 1, 2nd = Option 2, then any more the customer wants.
-  const [finalPicks, setFinalPicks] = useState<string[]>([]);
+  // Final selection from the Step 4 table: which option each name goes into. One option can hold several names.
+  const [finalPicks, setFinalPicks] = useState<Record<string, 1 | 2>>({});
   const [nickName, setNickName] = useState("");   // optional nick name the customer wants (goes to the final report)
 
   // ---- Nick name generator: exactly 3 nick names per name, Claude picks, code verifies the lucky number ----
@@ -1443,7 +1443,7 @@ export default function SwarCalculatorModule() {
     setGender(d.gender ?? "boy"); setSurname(d.surname ?? ""); setMiddle(d.middle ?? ""); setMiddleNotFather(!!d.middleNotFather);
     setPreference(d.preference ?? ""); if (d.pkg) setPkg(d.pkg); setStarts(d.starts ?? ""); setNumber(d.number ?? "");
     setNames(d.names?.length ? { names: d.names, stats: d.namesStats ?? { rounds: 0, rejected: 0, inputTokens: 0, outputTokens: 0, costUsd: 0, model: "" } } : null);
-    setPicked(new Set(d.picked ?? [])); setChosenRaw(d.chosenRaw ?? ""); setFinalPicks(d.finalPicks ?? []); setNickName(d.nickName ?? ""); setAnalysis(null); setCorrectionEdits({});
+    setPicked(new Set(d.picked ?? [])); setChosenRaw(d.chosenRaw ?? ""); setFinalPicks(d.finalPicks ?? {}); setNickName(d.nickName ?? ""); setAnalysis(null); setCorrectionEdits({});
     setOrderId(row.order_id); setCaseId(row.id); setCaseKey(`${phoneDigits(d.phone ?? row.phone ?? "")}|${d.dob ?? row.dob ?? ""}`);
     setCaseStatusState(row.status); setTab("calculator");
     window.scrollTo({ top: 0, behavior: "smooth" });
@@ -2027,10 +2027,14 @@ export default function SwarCalculatorModule() {
                             <td className="p-2">{cn ? `${cn.total} → ${cn.number}` : "–"}</td>
                             <td className="p-2">{corrected ? fullText(corrected) : "–"}</td>
                             <td className="p-2">
-                              <Button type="button" size="sm" className="w-24" variant={finalPicks.includes(r.name) ? "default" : "outline"}
-                                onClick={() => setFinalPicks((cur) => (cur.includes(r.name) ? cur.filter((x) => x !== r.name) : [...cur, r.name]))}>
-                                {finalPicks.includes(r.name) ? `Option ${finalPicks.filter((x) => parseNames(chosenRaw).includes(x)).indexOf(r.name) + 1}` : "Select"}
-                              </Button>
+                              <div className="flex gap-1 whitespace-nowrap">
+                                {([1, 2] as const).map((o) => (
+                                  <Button key={o} type="button" size="sm" variant={finalPicks[r.name] === o ? "default" : "outline"}
+                                    onClick={() => setFinalPicks((cur) => { const next = { ...cur }; if (next[r.name] === o) delete next[r.name]; else next[r.name] = o; return next; })}>
+                                    Option {o}
+                                  </Button>
+                                ))}
+                              </div>
                             </td>
                           </>
                         )}
@@ -2044,7 +2048,7 @@ export default function SwarCalculatorModule() {
               A corrected spelling is offered for every name that is not “Yes”. It only repeats letters the name already has (one or two letters
               doubled). {targetNo ? <>It is aimed at first-name number <b>{targetNo}</b>{selectedRow ? <> (→ full {selectedRow.total})</> : null}, the combination selected in Step 3; press another combination there and this table changes. </> : null}
               You can type your own spelling in the box; the report uses what is shown here.
-              Press “Select” to choose the final names: the first is Option 1, the second Option 2. You can select more; the Step 6 report takes Option 1 and 2.
+              Press “Option 1” or “Option 2” to choose the final names. Several names in one option are written as “Priyanka / Priiyanka / Sushmita Yadav”.
             </p>
           </div>
         )}
@@ -2106,7 +2110,12 @@ export default function SwarCalculatorModule() {
           caseId={caseId} orderId={orderId} tier={pkg.tier}
           dob={dob} phone={phone} gender={gender}
           surname={surname} middle={middle} middleNotFather={middleNotFather}
-          chosenNames={(finalPicks.some((x) => parseNames(chosenRaw).includes(x)) ? finalPicks.filter((x) => parseNames(chosenRaw).includes(x)) : parseNames(chosenRaw)).map((n) => { const row = analysis?.find((a) => a.name === n); return capName((row ? correctedOf(row) : "") || n); })}
+          chosenNames={(() => {
+            const finalSpelling = (n: string) => { const row = analysis?.find((a) => a.name === n); return capName((row ? correctedOf(row) : "") || n); };
+            const all = parseNames(chosenRaw);
+            const options = ([1, 2] as const).map((o) => all.filter((n) => finalPicks[n] === o).map(finalSpelling).join(" / ")).filter(Boolean);
+            return options.length ? options : all.map(finalSpelling);
+          })()}
           nickName={nickName}
           sendWhatsApp={sendWhatsApp}
           onSent={() => { void autoStatus("report_shared"); }}
