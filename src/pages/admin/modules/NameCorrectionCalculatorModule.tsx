@@ -1,3 +1,5 @@
+
+
 // import { useEffect, useMemo, useState } from "react";
 // import { useNavigate, useSearchParams } from "react-router-dom";
 // import { Download, Loader2, Sparkles, TriangleAlert } from "lucide-react";
@@ -138,7 +140,7 @@
 //     setGender(/^(f|girl|female)/.test(g) ? "Female" : /^(m|boy|male)/.test(g) ? "Male" : "");
 //     setEmail(String(snap.email ?? s.email ?? "").trim());
 //     setPhone(String(snap.whatsapp ?? s.whatsapp ?? snap.mobile ?? o.customer_phone ?? "").trim());
-//     setResults([]); setEdits({}); setOpt1(""); setOpt2(""); setOpt1Touched(false); setOpt2Touched(false); setOpt2Na(false);
+//     setResults([]); setEdits({}); setOpt1(""); setOpt2(""); setOpt1Touched(false); setOpt2Touched(false); setOpt2Na(false); setOpt1Father(null); setOpt2Father(null);
 //     setCaseId(null); setCaseStatus("new");
 //     void findNcCaseByOrder(supabase as any, String(o.id)).then((row) => { if (row) { setCaseId(row.id); setCaseStatus(row.status); } }).catch(() => undefined);
 //     toast(found.iso
@@ -197,9 +199,17 @@
 //   const [opt1Touched, setOpt1Touched] = useState(false);   // typed / chosen by hand: Check names then leaves it alone
 //   const [opt2Touched, setOpt2Touched] = useState(false);
 //   const [opt2Na, setOpt2Na] = useState(false);
+//   // Per-option tick: "middle name in THIS option is the father's / husband's" (not counted in the numbers).
+//   // null = not touched yet -> follows the Step 1 checkbox, so Option 1 and Option 2 can differ once the admin ticks.
+//   const [opt1Father, setOpt1Father] = useState<boolean | null>(null);
+//   const [opt2Father, setOpt2Father] = useState<boolean | null>(null);
+//   const opt1IsFather = opt1Father ?? middleIsFather;
+//   const opt2IsFather = opt2Father ?? middleIsFather;
 //   const [preference, setPreference] = useState<NameCorrectionPreference>("na");
 
-//   const surnameText = last.trim();
+//   // Same surname block as Step 1 (last name + middle name when the middle is NOT the father's/husband's), so
+//   // "With surname" always agrees with the surname number shown in Step 1. Before, only the last name was added.
+//   const surnameText = profile?.surname?.text ?? last.trim();
 //   const fullText = (name: string): string => {
 //     if (!surnameText || !name) return "–";
 //     const total = chaldeanRawSum(`${name} ${surnameText}`);
@@ -250,7 +260,7 @@
 //   // ---- Step 4: create the report ----
 //   const caseState = (over: Record<string, any> = {}) => ({
 //     first, middle, last, middleIsFather, fatherName, dob, gender, email, phone, namesRaw, edits,
-//     opt1, opt2, opt2Na, preference, number, reportType, firstAlphabet, ...over,
+//     opt1, opt2, opt2Na, opt1Father, opt2Father, preference, number, reportType, firstAlphabet, ...over,
 //   });
 //   /** Saves the case (created on the first save) and moves its status forward. A failure only shows a message. */
 //   const persist = async (status?: NcStatus, over: Record<string, any> = {}, extra: Record<string, any> = {}) => {
@@ -274,6 +284,7 @@
 //     setDob(String(st.dob ?? row.dob ?? "")); setGender(String(st.gender ?? "")); setEmail(String(st.email ?? "")); setPhone(String(st.phone ?? row.phone ?? ""));
 //     setNamesRaw(String(st.namesRaw ?? "")); setEdits((st.edits ?? {}) as Record<string, string>);
 //     setOpt1(String(st.opt1 ?? "")); setOpt2(String(st.opt2 ?? "")); setOpt2Na(!!st.opt2Na);
+//     setOpt1Father(typeof st.opt1Father === "boolean" ? st.opt1Father : null); setOpt2Father(typeof st.opt2Father === "boolean" ? st.opt2Father : null);
 //     setOpt1Touched(saved && !!st.opt1); setOpt2Touched(saved && (!!st.opt2 || !!st.opt2Na));
 //     setPreference((st.preference as NameCorrectionPreference) ?? "na");
 //     if (st.number) setNumber(String(st.number));
@@ -285,7 +296,7 @@
 //   const newCase = () => {
 //     setCaseId(null); setCaseStatus("new"); setOrderId(""); setLookup(""); setOrders([]);
 //     setFirst(""); setMiddle(""); setLast(""); setMiddleIsFather(false); setFatherName(""); setDob(""); setGender(""); setEmail(""); setPhone("");
-//     setNamesRaw(""); setResults([]); setEdits({}); setOpt1(""); setOpt2(""); setOpt2Na(false); setOpt1Touched(false); setOpt2Touched(false);
+//     setNamesRaw(""); setResults([]); setEdits({}); setOpt1(""); setOpt2(""); setOpt2Na(false); setOpt1Touched(false); setOpt2Touched(false); setOpt1Father(null); setOpt2Father(null);
 //     setPreference("na"); setReportType("name-correction"); setFirstAlphabet("");
 //   };
 //   const setStatusManual = async (st: NcStatus) => {
@@ -330,6 +341,8 @@
 //         gender,
 //         option1_name: opt1.trim(),
 //         option2_name: opt2Na ? null : opt2.trim(),
+//         option1_middle_is_father: opt1IsFather,
+//         option2_middle_is_father: opt2Na ? false : opt2IsFather,
 //         preference: opt2Na ? "na" : preference,
 //         status: "draft",
 //         pdf_url: null,
@@ -509,6 +522,7 @@
 //                 {[...(currentRow ? [currentRow] : []), ...results].map((r) => {
 //                   const corrected = correctedOf(r);
 //                   const ct = corrected ? chaldeanRawSum(corrected) : 0;
+//                   const optName = fullOption(capName(corrected || r.name));
 //                   return (
 //                     <tr key={r.name} className="border-b last:border-0">
 //                       <td className="p-2 font-medium">{capName(r.name)}{r === currentRow && <span className="ml-1 text-xs font-normal text-muted-foreground">(current name)</span>}</td>
@@ -524,8 +538,8 @@
 //                       )}
 //                       <td className="p-2">
 //                         <div className="flex gap-1">
-//                           <Button size="sm" variant="outline" onClick={() => { setOpt1Touched(true); setOpt1(fullOption(capName(corrected || r.name))); }}>Option 1</Button>
-//                           <Button size="sm" variant="outline" onClick={() => { setOpt2Touched(true); setOpt2Na(false); setOpt2(fullOption(capName(corrected || r.name))); }}>Option 2</Button>
+//                           <Button size="sm" type="button" variant={opt1 === optName ? "default" : "outline"} onClick={() => { setOpt1Touched(true); setOpt1(optName); toast({ title: "Option 1 set", description: `${optName} (see Step 3 below)` }); }}>Option 1</Button>
+//                           <Button size="sm" type="button" variant={!opt2Na && opt2 === optName ? "default" : "outline"} onClick={() => { setOpt2Touched(true); setOpt2Na(false); setOpt2(optName); toast({ title: "Option 2 set", description: `${optName} (see Step 3 below)` }); }}>Option 2</Button>
 //                         </div>
 //                       </td>
 //                     </tr>
@@ -563,8 +577,20 @@
 //           <p className="mt-1 text-xs text-muted-foreground">These come from Step 1. Option 1 and Option 2 fill themselves from the names checked in Step 2 (first name = Option 1, second = Option 2); you can still change them.</p>
 //         </div>
 //         <div className="grid gap-4 md:grid-cols-3">
-//           <div><Label>Option 1 name (full name)</Label><Input value={opt1} onChange={(e) => { setOpt1Touched(true); setOpt1(e.target.value); }} /></div>
-//           <div><Label>Option 2 name (full name)</Label><Input value={opt2} disabled={opt2Na} onChange={(e) => { setOpt2Touched(true); setOpt2(e.target.value); }} /></div>
+//           <div>
+//             <Label>Option 1 name (full name)</Label>
+//             <Input value={opt1} onChange={(e) => { setOpt1Touched(true); setOpt1(e.target.value); }} />
+//             {opt1.trim() && (
+//               <label className="mt-2 flex items-center gap-2 text-xs"><input type="checkbox" checked={opt1IsFather} onChange={(e) => setOpt1Father(e.target.checked)} />Middle name in Option 1 is father’s / husband’s name (don’t count it)</label>
+//             )}
+//           </div>
+//           <div>
+//             <Label>Option 2 name (full name)</Label>
+//             <Input value={opt2} disabled={opt2Na} onChange={(e) => { setOpt2Touched(true); setOpt2(e.target.value); }} />
+//             {!opt2Na && opt2.trim() && (
+//               <label className="mt-2 flex items-center gap-2 text-xs"><input type="checkbox" checked={opt2IsFather} onChange={(e) => setOpt2Father(e.target.checked)} />Middle name in Option 2 is father’s / husband’s name (don’t count it)</label>
+//             )}
+//           </div>
 //           <div>
 //             <Label>Preference</Label>
 //             <Select value={opt2Na ? "na" : preference} onValueChange={(v) => setPreference(v as NameCorrectionPreference)} disabled={opt2Na}>
@@ -582,6 +608,7 @@
 // }
 
 
+
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { Download, Loader2, Sparkles, TriangleAlert } from "lucide-react";
@@ -590,7 +617,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { NameCorrectionCasesPanel } from "@/components/admin/NameCorrectionCasesPanel";
-import { findNcCaseByOrder, NC_STATUS_META, NC_STATUS_ORDER, saveNcCase, setNcStatus, type NcCaseRow, type NcStatus } from "@/lib/name-correction/cases";
+import { findNcCaseByOrder, orderNames, NC_STATUS_META, NC_STATUS_ORDER, saveNcCase, setNcStatus, type NcCaseRow, type NcStatus } from "@/lib/name-correction/cases";
 import { LoShuGrid } from "@/components/admin/LoShuGrid";
 import { buildNameFinderProfile, type Gender } from "@/lib/swar/nameFinder";
 import { Input } from "@/components/ui/input";
@@ -712,9 +739,10 @@ export default function NameCorrectionCalculatorModule() {
     const s = (snap.person1 ?? snap) as Record<string, any>;   // couple orders: the first person
     const g = String(s.gender ?? "").toLowerCase();
     setOrderId(String(o.id));
-    setFirst(String(s.firstName ?? "").trim());
-    setMiddle(String(s.middleName ?? "").trim());
-    setLast(String(s.lastName ?? "").trim());
+    const names = orderNames(s);
+    setFirst(names.first);
+    setMiddle(names.middle);
+    setLast(names.last);
     setMiddleIsFather(yes(s.middleIsFatherName));
     setFatherName(String(s.fatherName ?? "").trim());
     const found = findDob(s, snap, meta);
@@ -725,7 +753,9 @@ export default function NameCorrectionCalculatorModule() {
     setResults([]); setEdits({}); setOpt1(""); setOpt2(""); setOpt1Touched(false); setOpt2Touched(false); setOpt2Na(false); setOpt1Father(null); setOpt2Father(null);
     setCaseId(null); setCaseStatus("new");
     void findNcCaseByOrder(supabase as any, String(o.id)).then((row) => { if (row) { setCaseId(row.id); setCaseStatus(row.status); } }).catch(() => undefined);
-    toast(found.iso
+    toast(!names.first
+      ? { title: "Order loaded, but the name is missing", description: `Enter the name${found.iso ? "" : " and date of birth"} by hand.`, variant: "destructive" }
+      : found.iso
       ? { title: "Order loaded", description: o.customer_name || "Customer details filled from the order." }
       : { title: "Order loaded, but the date of birth is missing", description: found.raw ? `The order has “${found.raw}”, which could not be read. Enter the date of birth by hand.` : "This order has no date of birth. Enter it by hand.", variant: "destructive" });
   };
