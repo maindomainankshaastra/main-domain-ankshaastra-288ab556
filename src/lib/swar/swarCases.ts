@@ -199,8 +199,6 @@
 //   }
 // }
 
-
-
 /**
  * Swar Calculator cases + status.
  *
@@ -245,7 +243,7 @@ export interface SwarCaseRow {
 
 /** Everything needed to re-open a case in the tool. */
 export interface CaseSnapshot {
-  finalPicks?: string[];
+  finalPicks?: Record<string, 1 | 2>;
   dob: string; time: string; place: string; tz: string; phone: string; customerName: string;
   swarText: string; altText: string;
   gender: string; surname: string; middle: string; middleNotFather: boolean; preference: string;
