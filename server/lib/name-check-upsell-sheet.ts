@@ -1,11 +1,11 @@
+
 // // Pushes delivered Name Check reports (table name_check_reports) into the Google Sheet tab
 // // "Name Check Upsell". Best-effort: never throws. Only columns A..O are written by the Apps Script;
 // // P onward (Follow-up, Note, Offer Pitched, Assigned To ...) belong to the sales team.
 // import { getSupabaseAdmin } from './supabase-admin.js';
 
-// const SYNC_URL = () =>
-//   process.env.GOOGLE_SHEET_SYNC_URL ||
-//   'https://script.google.com/macros/s/AKfycby0uRIP3IG_dAwULieBsGNxv74g3ffOr4IQdmU2F2_qIVJadWZAAaBmak40AIWn_y2x/exec';
+// import { getSheetSyncUrl } from './sheet-sync-config.js';
+// import { splitDateTimeIST } from './abandoned-sheet-format.js';
 
 // const MONTHS = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
 
@@ -81,10 +81,13 @@
 //       correction_advised: r.correction_advised ? 'Yes' : 'No',
 //       email_status: 'Sent',
 //       email_sent_on: emailSentOn(r.emailed_at),
+//       report_date: splitDateTimeIST(r.emailed_at).date, // dd/mm/yyyy (IST) -> sheet column W "Date"
+//       report_time: splitDateTimeIST(r.emailed_at).time, // hh:mm AM (IST)   -> sheet column X "Time"
+//       email_sent_iso: r.emailed_at ? new Date(String(r.emailed_at)).toISOString() : '', // sheet N/W/X need a real date-time
 //       website: String(r.source_website || ''),
 //     }));
 
-//     const res = await fetch(SYNC_URL(), {
+//     const res = await fetch(getSheetSyncUrl(), {
 //       method: 'POST',
 //       headers: { 'Content-Type': 'application/json' },
 //       body: JSON.stringify({ action: 'upsell', secret: process.env.SHEET_SYNC_SECRET || '', rows }),
@@ -99,11 +102,11 @@
 // }
 
 
+
 // Pushes delivered Name Check reports (table name_check_reports) into the Google Sheet tab
-// "Name Check Upsell". Best-effort: never throws. Only columns A..O are written by the Apps Script;
+// "Name Check Upsell". Best-effort: never throws. Only columns A..O (+ W Date, X Time) are written by the Apps Script;
 // P onward (Follow-up, Note, Offer Pitched, Assigned To ...) belong to the sales team.
 import { getSupabaseAdmin } from './supabase-admin.js';
-
 import { getSheetSyncUrl } from './sheet-sync-config.js';
 import { splitDateTimeIST } from './abandoned-sheet-format.js';
 
