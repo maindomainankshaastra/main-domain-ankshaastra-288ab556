@@ -1,5 +1,4 @@
 
-
 // import { getUserFromAuthHeader, hasModuleAccess } from '../lib/auth-api.js';
 // import { getSupabaseAdmin } from '../lib/supabase-admin.js';
 // import {
@@ -208,13 +207,22 @@
 
 //   rows.sort((a, b) => new Date(b.started_at).getTime() - new Date(a.started_at).getTime());
 
+//   // WhatsApp-button clicks from Empower go to the "Whatsapp Leads" tab, NOT Abandon Cart.
+//   const isWhatsApp = (r: AbandonedRow) => String(r.status).toUpperCase() === 'WHATSAPP_CLICK';
+//   const whatsappRows = rows.filter(isWhatsApp).map((r) => {
+//     const { date, time } = splitDateTimeIST(r.started_at);
+//     const ref = /Ref\s+(WA-[A-Z0-9]+)/i.exec(r.full_name)?.[1] || `${r.full_name}|${date}|${time}`;
+//     return { ref, full_name: r.full_name, mobile: normalizeMobile(r.mobile), status: 'WHATSAPP_CLICK', date, time };
+//   });
+//   const cartRows = rows.filter((r) => !isWhatsApp(r));
+
 //   // Push the current list straight into the Google Sheet — replaces the
 //   // sheet's old rows each time, so it always shows exactly today's
 //   // abandoned-cart list (no CSV download needed).
 //   // Sheet layout (Abandon Cart tab): Service Name | Full Name | Email | Mobile | Address |
 //   // Website | Status | Date | Time.  Newest first; the Apps Script inserts new rows at the top
 //   // and only updates Status on existing ones, so the team's manual columns are never touched.
-//   const sheetRows = rows.map((r) => {
+//   const sheetRows = cartRows.map((r) => {
 //     const { date, time } = splitDateTimeIST(r.started_at);
 //     return {
 //       service_name: r.service_name,
@@ -246,7 +254,7 @@
 //     const sheetRes = await fetch(GOOGLE_SHEET_SYNC_URL, {
 //       method: 'POST',
 //       headers: { 'Content-Type': 'application/json' },
-//       body: JSON.stringify({ secret: process.env.SHEET_SYNC_SECRET || '', rows: sheetRows, remove_rows: removeRows, paid_contacts: paidContacts, paid_grace_ms: PAID_GRACE_MS, server_errors: errors }),
+//       body: JSON.stringify({ secret: process.env.SHEET_SYNC_SECRET || '', rows: sheetRows, whatsapp_rows: whatsappRows, remove_rows: removeRows, paid_contacts: paidContacts, paid_grace_ms: PAID_GRACE_MS, server_errors: errors }),
 //     });
 //     const sheetBody = await sheetRes.json().catch(() => ({}));
 //     sheetSynced = sheetRes.ok && sheetBody.ok !== false;
@@ -258,16 +266,17 @@
 //   const upsell = await upsellPromise;
 //   if (!upsell.ok) errors.push(`Name Check Upsell sync failed: ${upsell.error || 'unknown'}`);
 
-//   return res.status(200).json({ count: rows.length, orders: rows, errors, sheetSynced });
+//   return res.status(200).json({ count: cartRows.length, orders: cartRows, whatsappCount: whatsappRows.length, errors, sheetSynced });
 // }
 
 
 import { getUserFromAuthHeader, hasModuleAccess } from '../lib/auth-api.js';
 import { getSupabaseAdmin } from '../lib/supabase-admin.js';
 import {
-  canonicalServiceName, sheetStatus, normalizeMobile, splitDateTimeIST,
+  canonicalServiceName, sheetStatus, normalizeMobile, splitDateTimeIST, buildSyncKey,
 } from '../lib/abandoned-sheet-format.js';
 import { syncNameCheckUpsellSheet } from '../lib/name-check-upsell-sheet.js';
+import { getSheetSyncUrl } from '../lib/sheet-sync-config.js';
 
 type Req = {
   method?: string;
@@ -280,14 +289,6 @@ type Res = {
 
 const EMPOWER_ORDERS_URL = 'https://empower.ankshaastra.com/api/admin/orders';
 
-// Google Apps Script Web App — receives { rows: [...] } via POST and
-// writes them into the connected Google Sheet (replacing old rows each
-// time so the sheet always reflects the current abandoned-cart list).
-// Set GOOGLE_SHEET_SYNC_URL (and optional SHEET_SYNC_SECRET) in env after deploying the new Apps Script.
-const GOOGLE_SHEET_SYNC_URL =
-  process.env.GOOGLE_SHEET_SYNC_URL ||
-  'https://script.google.com/macros/s/AKfycby0uRIP3IG_dAwULieBsGNxv74g3ffOr4IQdmU2F2_qIVJadWZAAaBmak40AIWn_y2x/exec';
-
 /** Fixed, simple export shape — same 8 columns for every site. */
 type AbandonedRow = {
   service_name: string;
@@ -298,6 +299,7 @@ type AbandonedRow = {
   website: string;
   status: string;
   started_at: string;
+  raw_service: string; // original service_title / package_type, used for the sheet's Sync Key
 };
 
 function buildAddress(city?: unknown, pinCode?: unknown): string {
@@ -401,6 +403,7 @@ export default async function handler(req: Req, res: Res) {
         const meta = (o.metadata as Record<string, unknown>) || {};
         rows.push({
           service_name: canonicalServiceName(o.service_title),
+          raw_service: String(o.service_title || ''),
           full_name: String(o.customer_name || ''),
           email: String(o.customer_email || ''),
           mobile: String(o.customer_phone || ''),
@@ -429,6 +432,7 @@ export default async function handler(req: Req, res: Res) {
         }
         rows.push({
           service_name: canonicalServiceName(o.package_type),
+          raw_service: String(o.package_type || ''),
           full_name: String(o.name || ''),
           email: String(o.email || ''),
           mobile: String(o.mobile || ''),
@@ -479,12 +483,11 @@ export default async function handler(req: Req, res: Res) {
   });
   const cartRows = rows.filter((r) => !isWhatsApp(r));
 
-  // Push the current list straight into the Google Sheet — replaces the
-  // sheet's old rows each time, so it always shows exactly today's
-  // abandoned-cart list (no CSV download needed).
+  // Push the current list straight into the Google Sheet.
   // Sheet layout (Abandon Cart tab): Service Name | Full Name | Email | Mobile | Address |
-  // Website | Status | Date | Time.  Newest first; the Apps Script inserts new rows at the top
-  // and only updates Status on existing ones, so the team's manual columns are never touched.
+  // Website | Status | Date | Time | Comments | Sync Key | ...manual columns.
+  // Newest first; the Apps Script puts new rows at the top and only updates Status on
+  // existing ones, so the team's manual columns are never touched.
   const sheetRows = cartRows.map((r) => {
     const { date, time } = splitDateTimeIST(r.started_at);
     return {
@@ -497,16 +500,25 @@ export default async function handler(req: Req, res: Res) {
       status: sheetStatus(r.status),
       date,
       time,
+      sync_key: buildSyncKey(r.website, r.email, r.mobile, r.raw_service, r.started_at),
     };
   });
 
   // Every paying customer (key = 'e:email' or 'm:last10digits') + time of their latest payment.
-  // The Apps Script deletes sheet rows of these customers that were started before they paid.
+  // The Apps Script removes sheet rows of these customers that were started before they paid.
   const paidContacts = [...paidAt.entries()].map(([key, paid_at]) => ({ key, paid_at }));
 
   const removeRows = paidRemoved.map((r) => {
     const { date, time } = splitDateTimeIST(r.started_at);
-    return { email: r.email, mobile: normalizeMobile(r.mobile), service_name: r.service_name, website: r.website, date, time };
+    return {
+      email: r.email,
+      mobile: normalizeMobile(r.mobile),
+      service_name: r.service_name,
+      website: r.website,
+      date,
+      time,
+      sync_key: buildSyncKey(r.website, r.email, r.mobile, r.raw_service, r.started_at),
+    };
   });
 
   // Same click / same trigger also refreshes the "Name Check Upsell" tab (runs in parallel).
@@ -514,10 +526,18 @@ export default async function handler(req: Req, res: Res) {
 
   let sheetSynced = false;
   try {
-    const sheetRes = await fetch(GOOGLE_SHEET_SYNC_URL, {
+    const sheetRes = await fetch(getSheetSyncUrl(), {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ secret: process.env.SHEET_SYNC_SECRET || '', rows: sheetRows, whatsapp_rows: whatsappRows, remove_rows: removeRows, paid_contacts: paidContacts, paid_grace_ms: PAID_GRACE_MS, server_errors: errors }),
+      body: JSON.stringify({
+        secret: process.env.SHEET_SYNC_SECRET || '',
+        rows: sheetRows,
+        whatsapp_rows: whatsappRows,
+        remove_rows: removeRows,
+        paid_contacts: paidContacts,
+        paid_grace_ms: PAID_GRACE_MS,
+        server_errors: errors,
+      }),
     });
     const sheetBody = await sheetRes.json().catch(() => ({}));
     sheetSynced = sheetRes.ok && sheetBody.ok !== false;
