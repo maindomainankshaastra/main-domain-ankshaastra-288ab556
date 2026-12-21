@@ -1,5 +1,6 @@
 
 
+
 // /**
 //  * Swar Calculator cases + status.
 //  *
@@ -119,6 +120,35 @@
 //   return data as SwarCaseRow;
 // }
 
+// /**
+//  * Is the case that is open on the page still the one this form belongs to?
+//  * Yes when the phone + birth date are unchanged, or when the first save was made before any phone was typed and only
+//  * the phone was added afterwards (the boxes for name and number appear only after the first Calculate, so that is the
+//  * normal order for a hand-made case). Without this the phone being added made a second, blank twin of the case.
+//  */
+// export function isSameCase(caseKey: string, phone: string, dob: string): boolean {
+//   return caseKey === `${phoneDigits(phone)}|${dob}` || caseKey === `|${dob}`;
+// }
+
+// /**
+//  * Writes the latest form values into an EXISTING case. Used for the quiet auto-save: it never creates a case (a case
+//  * deleted from the list stays deleted), never un-hides a hidden one, and never touches the status.
+//  */
+// export async function updateCaseData(client: any, id: string, s: CaseSnapshot, packageLabel?: string): Promise<boolean> {
+//   const { data: row, error: readError } = await client.from("swar_cases").select("data").eq("id", id).maybeSingle();
+//   if (readError) throw readError;
+//   if (!row || row.data?.deleted) return false;
+//   const { error } = await client.from("swar_cases").update({
+//     customer_name: s.customerName.trim() || s.surname.trim() || null,
+//     phone: phoneDigits(s.phone) || null,
+//     dob: s.dob || null,
+//     package_label: packageLabel ?? null,
+//     data: s,
+//   }).eq("id", id);
+//   if (error) throw error;
+//   return true;
+// }
+
 // /** Manual change from the list (no snapshot needed). */
 // export async function setCaseStatus(client: any, row: SwarCaseRow, target: CaseStatus): Promise<SwarCaseRow> {
 //   const history = [...(Array.isArray(row.status_history) ? row.status_history : []), { status: target, at: new Date().toISOString(), by: "manual" as const }];
@@ -144,6 +174,31 @@
 //   if (error) throw error;
 //   return "hidden";
 // }
+
+// /**
+//  * A final report PDF was generated (from the Swar flow or directly from the report page): move the linked case to
+//  * "Final Report Shared". The case is found by the swar_case_id stored on the report, else by the order id.
+//  * Never throws: the status is a convenience and must not break report generation.
+//  */
+// export async function markCaseReportShared(client: any, link: { swarCaseId?: string | null; orderId?: string | null }): Promise<void> {
+//   try {
+//     let row: any = null;
+//     if (link.swarCaseId) {
+//       const { data } = await client.from("swar_cases").select("id, status, status_history").eq("id", link.swarCaseId).maybeSingle();
+//       row = data;
+//     }
+//     if (!row && link.orderId) {
+//       const { data } = await client.from("swar_cases").select("id, status, status_history").eq("order_id", String(link.orderId)).maybeSingle();
+//       row = data;
+//     }
+//     if (!row || row.status === "report_shared") return;
+//     const history = [...(Array.isArray(row.status_history) ? row.status_history : []), { status: "report_shared", at: new Date().toISOString(), by: "auto" }];
+//     await client.from("swar_cases").update({ status: "report_shared", status_history: history }).eq("id", row.id);
+//   } catch (e) {
+//     console.warn("[swar] could not move the case to Final Report Shared:", e);
+//   }
+// }
+
 
 
 /**
@@ -190,6 +245,7 @@ export interface SwarCaseRow {
 
 /** Everything needed to re-open a case in the tool. */
 export interface CaseSnapshot {
+  finalPicks?: string[];
   dob: string; time: string; place: string; tz: string; phone: string; customerName: string;
   swarText: string; altText: string;
   gender: string; surname: string; middle: string; middleNotFather: boolean; preference: string;
