@@ -256,6 +256,11 @@ const STATIC_PAGE_NUMBERS = [
 const OMITTED_PAGES = new Set<number>();
 /** Page 18 (Option 2) is dropped when Option 2 is "NA" on the form. */
 const OPTION2_PAGE = 18;
+/** "NA", "N/A", "none" or a dash in an option field means there is no name: it must never be numbered as one. */
+function cleanOption(raw: string | undefined | null): string {
+  const s = (raw ?? "").trim();
+  return /^(n\/?a|n\.a\.?|none|nil|[-–—])$/i.test(s) ? "" : s;
+}
 const staticPagePath = (n: number) => `${ASSET_BASE}/static-p${String(n).padStart(2, "0")}.jpg`;
 
 /* ------------------------------------------------------------------ */
@@ -1235,8 +1240,8 @@ export async function generateNameCorrectionReportPdf(input: NameCorrectionRepor
     contentOverride: input.contentOverride ?? {},
   } as ResolvedInput;
   // Explicit `undefined` / null in the input (e.g. Option 2 = NA) overrides the "" defaults above, so re-normalise.
-  data.option1Name = input.option1Name ?? "";
-  data.option2Name = input.option2Name ?? "";
+ data.option1Name = cleanOption(input.option1Name);
+data.option2Name = cleanOption(input.option2Name);
 
   const computed = computeNameCorrectionReportContent(data);
   const content: NameCorrectionReportContent = { ...computed, ...input.contentOverride };
