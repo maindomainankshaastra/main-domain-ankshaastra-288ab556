@@ -1,5 +1,6 @@
 
 
+
 // import { useCallback, useEffect, useMemo, useState } from "react";
 // import { CalendarCheck, Copy, FileDown, Loader2, MessageCircle, TriangleAlert, ExternalLink, Trash2 } from "lucide-react";
 // import { AdminPage } from "@/components/admin/AdminPage";
@@ -18,6 +19,9 @@
 // import { CalendarView, CSectionExtras } from "@/components/admin/c-section/CSectionVisuals";
 // import { generateCSectionReportInBrowser } from "@/lib/c-section/report/browser";
 // import { firstName } from "@/lib/c-section/report/pages";
+// import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+// import { CSectionCasesPanel } from "@/components/admin/CSectionCasesPanel";
+// import { markCsShared, saveCsCase, type CsCaseRow, type CsStatus } from "@/lib/c-section/cases";
 
 // const gradeClass: Record<number, string> = {
 //   4: "bg-emerald-100 text-emerald-800 border-emerald-300",
@@ -175,12 +179,37 @@
 //   const [error, setError] = useState("");
 //   const [result, setResult] = useState<CSectionResult | null>(null);
 
+//   const [tab, setTab] = useState("calculator");
+//   const [caseId, setCaseId] = useState<string | null>(draft.caseId ?? null);
+//   const [casesTick, setCasesTick] = useState(0);
+
 //   // keep the form across page refreshes (this browser only)
 //   useEffect(() => {
 //     try {
-//       localStorage.setItem(DRAFT_KEY, JSON.stringify({ mother, father, motherDob, fatherDob, hospital, phone, start, end, placeText, place, otStart, otEnd, gandMool }));
+//       localStorage.setItem(DRAFT_KEY, JSON.stringify({ mother, father, motherDob, fatherDob, hospital, phone, start, end, placeText, place, otStart, otEnd, gandMool, caseId }));
 //     } catch { /* storage not available: form simply won't be remembered */ }
-//   }, [mother, father, motherDob, fatherDob, hospital, phone, start, end, placeText, place, otStart, otEnd, gandMool]);
+//   }, [mother, father, motherDob, fatherDob, hospital, phone, start, end, placeText, place, otStart, otEnd, gandMool, caseId]);
+
+//   /** Saves the form to its case (creating one for walk-in customers) and moves the status forward. */
+//   const persist = async (status: CsStatus, extra: Record<string, unknown> = {}) => {
+//     try {
+//       const row = await saveCsCase(supabase, caseId, { mother, father, motherDob, fatherDob, hospital, phone, start, end, placeText, place, otStart, otEnd, gandMool, ...extra }, status);
+//       setCaseId(row.id);
+//       setCasesTick((n) => n + 1);
+//     } catch (e: any) {
+//       toast({ title: "Case not saved", description: e?.message, variant: "destructive" });
+//     }
+//   };
+
+//   const openCase = (row: CsCaseRow) => {
+//     const d = row.data ?? {};
+//     setCaseId(row.id);
+//     setMother(d.mother ?? ""); setFather(d.father ?? ""); setMotherDob(d.motherDob ?? ""); setFatherDob(d.fatherDob ?? "");
+//     setHospital(d.hospital ?? ""); setPhone(d.phone ?? row.phone ?? ""); setStart(d.start ?? ""); setEnd(d.end ?? "");
+//     setPlaceText(d.placeText ?? ""); setPlace(d.place ?? null); setOtStart(d.otStart ?? ""); setOtEnd(d.otEnd ?? "");
+//     setGandMool(d.gandMool ?? "nakshatra"); setResult(null); setError("");
+//     setTab("calculator");
+//   };
 
 //   const loadHistory = useCallback(async () => {
 //     const { data, error: err } = await supabase.from(TABLE).select("*").order("created_at", { ascending: false }).limit(200);
@@ -194,7 +223,7 @@
 //     try { localStorage.removeItem(DRAFT_KEY); } catch { /* ignore */ }
 //     setMother(""); setFather(""); setMotherDob(""); setFatherDob(""); setHospital(""); setPhone("");
 //     setStart(""); setEnd(""); setPlaceText(""); setPlace(null); setOtStart(""); setOtEnd("");
-//     setGandMool("nakshatra"); setResult(null); setError("");
+//     setGandMool("nakshatra"); setResult(null); setError(""); setCaseId(null);
 //   };
 
 //   const tz = result?.input.location.tz ?? "Asia/Kolkata";
@@ -213,6 +242,7 @@
 //           location: { lat: place.lat, lon: place.lon, tz: place.tz, name: place.name },
 //           otStart: otStart && otEnd ? otStart : undefined, otEnd: otStart && otEnd ? otEnd : undefined, gandMoolMode: gandMool,
 //         }));
+//         void persist("dates_calculated");
 //       } catch (e) {
 //         setResult(null);
 //         setError(e instanceof Error ? e.message : "Could not calculate");
@@ -254,6 +284,7 @@
 //       if (ins.error) toast({ title: "Report not added to history", description: `${ins.error.message}. Run the c_section_reports SQL in Supabase.`, variant: "destructive" });
 //       else void loadHistory();
 //     }
+//     await persist(sentAt ? "report_shared" : "report_created", { pdfUrl });
 //     return pdfUrl;
 //   };
 
@@ -298,6 +329,8 @@
 //     const msg = `Namaste ${first} ji 🙏\n\nYour *C-Section Dates Report* from *Ankshaastra* is ready.\n\n📄 *Full detailed report (PDF):*\n${r.pdf_url}\n\n🗓 Doctor's window: ${fmtDate(r.window_start)} to ${fmtDate(r.window_end)}\n\nPlease share these dates with your doctor and confirm the final date and time with them.\n\nWarm regards,\nTeam Ankshaastra ✨`;
 //     openWhatsApp(digits.length === 10 ? `91${digits}` : digits, msg);
 //     await supabase.from(TABLE).update({ whatsapp_sent_at: new Date().toISOString() }).eq("id", r.id);
+//     await markCsShared(supabase, r.pdf_url);
+//     setCasesTick((n) => n + 1);
 //     void loadHistory();
 //   };
 
@@ -327,7 +360,17 @@
 //   };
 
 //   return (
-//     <div className="space-y-6">
+//     <Tabs value={tab} onValueChange={setTab} className="space-y-4">
+//       <TabsList>
+//         <TabsTrigger value="calculator">Calculator</TabsTrigger>
+//         <TabsTrigger value="cases">Cases &amp; Status</TabsTrigger>
+//       </TabsList>
+
+//       <TabsContent value="cases">
+//         <CSectionCasesPanel onOpen={openCase} refreshKey={casesTick} />
+//       </TabsContent>
+
+//       <TabsContent value="calculator" forceMount className="space-y-6 data-[state=inactive]:hidden">
 //       <AdminPage title="C-Section Dates Calculator" description="Enter the delivery window and hospital location. Panchang is calculated automatically for every date.">
 //         <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
 //           <div><Label>Mother's name</Label><Input value={mother} onChange={(e) => setMother(e.target.value)} /></div>
@@ -345,6 +388,7 @@
 //                 if (s.latitude != null && s.longitude != null) setPlace({ name: s.value, lat: s.latitude, lon: s.longitude, tz: s.timezone || "Asia/Kolkata" });
 //               }}
 //               placeholder="Type the hospital's city"
+//               indiaOnly={false}
 //             />
 //             {place && <p className="mt-1 text-xs text-muted-foreground">{place.lat.toFixed(3)}, {place.lon.toFixed(3)} | {place.tz}</p>}
 //           </div>
@@ -416,7 +460,8 @@
 //       )}
 
 //       <PreviousReports rows={history} loading={historyLoading} loadError={historyError} onSend={resend} onDelete={deleteReport} />
-//     </div>
+//       </TabsContent>
+//     </Tabs>
 //   );
 // }
 
@@ -760,6 +805,22 @@ export default function CSectionCalculatorModule() {
     catch { toast({ title: "Could not copy", variant: "destructive" }); }
   };
 
+  /** Opens the report in a new tab. Nothing is downloaded or saved to history. */
+  const viewPdf = async () => {
+    // open the tab during the click itself, or the browser blocks it as a pop-up
+    const win = window.open("", "_blank");
+    if (!win) { toast({ title: "Pop-up blocked", description: "Allow pop-ups for this site, then press View report again.", variant: "destructive" }); return; }
+    win.document.write("Preparing the report...");
+    setPdfBusy(true);
+    try {
+      const bytes = await buildPdf();
+      win.location.href = URL.createObjectURL(new Blob([bytes as unknown as BlobPart], { type: "application/pdf" }));
+    } catch (e) {
+      win.close();
+      toast({ title: "Could not create the PDF", description: e instanceof Error ? e.message : "Unknown error", variant: "destructive" });
+    } finally { setPdfBusy(false); }
+  };
+
   const downloadPdf = async () => {
     if (!result) return;
     if (!mother.trim() || !father.trim()) { toast({ title: "Enter both parents' names first", variant: "destructive" }); return; }
@@ -843,7 +904,7 @@ export default function CSectionCalculatorModule() {
         <AdminPage
           title="Top dates"
           description={`${fmtDate(result.input.windowStart)} to ${fmtDate(result.input.windowEnd)} ${result.input.otCustom ? ` | OT ${result.input.otStart}-${result.input.otEnd}` : ""} | ${result.input.location.name ?? ""}`}
-          actions={<div className="flex gap-2"><Button variant="outline" onClick={copy}><Copy className="mr-2 h-4 w-4" />Copy summary</Button><Button onClick={downloadPdf} disabled={pdfBusy}>{pdfBusy ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <FileDown className="mr-2 h-4 w-4" />}Download PDF report</Button><Button className="bg-green-600 text-white hover:bg-green-700" onClick={sendWhatsApp} disabled={waBusy}>{waBusy ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <MessageCircle className="mr-2 h-4 w-4" />}Send on WhatsApp</Button><Button variant="outline" onClick={copyWhatsAppText}><Copy className="mr-2 h-4 w-4" />Copy WhatsApp text</Button></div>}
+          actions={<div className="flex flex-wrap gap-2"><Button variant="outline" onClick={copy}><Copy className="mr-2 h-4 w-4" />Copy summary</Button><Button variant="outline" onClick={viewPdf} disabled={pdfBusy}><ExternalLink className="mr-2 h-4 w-4" />View report</Button><Button onClick={downloadPdf} disabled={pdfBusy}>{pdfBusy ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <FileDown className="mr-2 h-4 w-4" />}Download PDF report</Button><Button className="bg-green-600 text-white hover:bg-green-700" onClick={sendWhatsApp} disabled={waBusy}>{waBusy ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <MessageCircle className="mr-2 h-4 w-4" />}Send on WhatsApp</Button><Button variant="outline" onClick={copyWhatsAppText}><Copy className="mr-2 h-4 w-4" />Copy WhatsApp text</Button></div>}
         >
           <div className="space-y-4">
             {result.warnings.map((w, i) => (
