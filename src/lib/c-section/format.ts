@@ -17,9 +17,9 @@ export function summaryText(r: CSectionResult, names?: { mother?: string; father
   out.push(`*Auspicious C-Section Dates*${who ? ` - ${who}` : ""}`);
   out.push(`Hospital location: ${r.input.location.name ?? ""}`.trim());
   out.push(`Doctor's window: ${fmtDate(r.input.windowStart)} to ${fmtDate(r.input.windowEnd)}${r.input.otCustom ? ` | OT hours ${r.input.otStart}-${r.input.otEnd}` : ""}`);
-  r.top.forEach((d, i) => {
+  r.top.forEach((d) => {
     out.push("");
-    out.push(`*Priority ${i + 1}: ${fmtDate(d.date)} (${d.weekday})*`);
+    out.push(`*Priority ${d.rank}: ${fmtDate(d.date)} (${d.weekday})*`);
     out.push(`Mulank ${d.numerology.mulank}, Bhagyank ${d.numerology.bhagyank}, Luck ${d.numerology.luckPct}% (${d.numerology.classification})`);
     if (!d.windows.length) { out.push(`No clean shubh time: ${d.noWindowReason ?? ""}`); }
     else {
@@ -54,10 +54,10 @@ export function whatsappMessage(r: CSectionResult, o: { mother?: string; father?
   out.push("");
   out.push("✨ *Your top dates at a glance*");
   const medal = ["🥇", "🥈", "🥉"];
-  r.top.slice(0, 3).forEach((d, i) => {
+  r.top.slice(0, 3).forEach((d) => {
     const best = d.recommended[0];
     out.push("");
-    out.push(`${medal[i] ?? "•"} *${fmtDate(d.date)} (${d.weekday})*`);
+    out.push(`${medal[d.rank! - 1] ?? "•"} *${fmtDate(d.date)} (${d.weekday})*`);
     out.push(best ? `Best shubh time: ${fmtRange(best.start, best.end, tz)}` : "No clean shubh time on this date");
   });
   out.push("");
