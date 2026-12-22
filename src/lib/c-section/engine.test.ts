@@ -99,9 +99,11 @@ describe("analyze()", () => {
   const input: CSectionInput = { windowStart: "2026-11-14", windowEnd: "2026-11-20", location: IST, otStart: "08:00", otEnd: "18:00" };
   const r = analyze(input, fake);
 
-  it("returns every date of the window and a ranked top 3", () => {
+  it("returns every date of the window and up to 3 top dates", () => {
     expect(r.days).toHaveLength(7);
-    expect(r.top).toHaveLength(3);
+    // only dates with a clean shubh time are suggested, at most 3
+    expect(r.top).toHaveLength(Math.min(3, r.days.filter((d) => d.windows.length).length));
+    expect(r.top.every((d) => d.windows.length > 0)).toBe(true);
     expect(r.ranked.map((d) => d.rank)).toEqual([1, 2, 3, 4, 5, 6, 7]);
   });
 
