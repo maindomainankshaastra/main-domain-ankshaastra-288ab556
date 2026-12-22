@@ -4,12 +4,13 @@
  */
 import type { PackageTier } from "@/lib/swar/nameFinderPackage";
 
-export type ReportCardKind = PackageTier | "name-correction";
+export type ReportCardKind = PackageTier | "name-correction" | "name-check";
 
 const SRC: Record<ReportCardKind, string> = {
   blueprint: "/final-report-assets/blueprint-card.png",
   perfect: "/final-report-assets/perfect-card.png",
   "name-correction": "/final-report-assets/name-correction-card.png",
+    "name-check": "/final-report-assets/name-check-card.png",
 };
 
 export async function reportCardBlob(kind: ReportCardKind, _name?: string): Promise<Blob> {
