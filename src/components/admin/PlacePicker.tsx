@@ -1,3 +1,5 @@
+
+
 // import { useEffect, useRef, useState } from "react";
 // import { Loader2, MapPin } from "lucide-react";
 // import { Input } from "@/components/ui/input";
@@ -77,7 +79,9 @@
 //           const name = plain(g.name);
 //           const state = plain(g.admin1 || g.country || "");
 //           const dist = plain(g.admin2 || "").replace(/\s*district$/i, "");
-//           const value = [name, state].filter(Boolean).join(", ");
+//           // City and state can share a name ("Dubai, Dubai"): show the country instead, or only the city in India.
+//           const region = state.toLowerCase() !== name.toLowerCase() ? state : g.country_code === "IN" ? "" : plain(g.country || "");
+//           const value = [name, region].filter(Boolean).join(", ");
 //           const district = dist && dist.toLowerCase() !== name.toLowerCase() ? `${dist} district` : "";
 //           const subtitle = [district, state, indiaOnly ? "" : plain(g.country || "")].filter(Boolean).join(" · ");
 //           const key = `${value}|${district}`;
