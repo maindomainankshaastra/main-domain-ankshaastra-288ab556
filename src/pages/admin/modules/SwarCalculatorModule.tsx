@@ -3,6 +3,9 @@
 
 
 
+
+
+
 // import { useEffect, useMemo, useRef, useState } from "react";
 // import { Copy, Download, FileText, Image as ImageIcon, Loader2, MessageCircle, RefreshCw, Sparkles, TriangleAlert } from "lucide-react";
 // import { AdminPage } from "@/components/admin/AdminPage";
@@ -255,6 +258,8 @@
 
 //   // ---- step 4: names the customer chose -> analysis ----
 //   const [chosenRaw, setChosenRaw] = useState("");
+//   // Final selection from the Step 4 table: which option each name goes into. One option can hold several names.
+//   const [finalPicks, setFinalPicks] = useState<Record<string, 1 | 2>>({});
 //   const [nickName, setNickName] = useState("");   // optional nick name the customer wants (goes to the final report)
 
 //   // ---- Nick name generator: exactly 3 nick names per name, Claude picks, code verifies the lucky number ----
@@ -326,7 +331,7 @@
 //   const buildSnapshot = (over: Partial<CaseSnapshot> = {}): CaseSnapshot => ({
 //     dob, time, place, tz, phone, customerName, swarText, altText,
 //     gender, surname, middle, middleNotFather, preference, pkg, starts, number,
-//     names: names?.names ?? [], namesStats: names?.stats, picked: [...picked], chosenRaw, nickName,
+//     names: names?.names ?? [], namesStats: names?.stats, picked: [...picked], chosenRaw, finalPicks, nickName,
 //     ...over,
 //   });
 //   const currentKey = () => `${phoneDigits(phone)}|${dob}`;
@@ -387,7 +392,7 @@
 //     setGender(d.gender ?? "boy"); setSurname(d.surname ?? ""); setMiddle(d.middle ?? ""); setMiddleNotFather(!!d.middleNotFather);
 //     setPreference(d.preference ?? ""); if (d.pkg) setPkg(d.pkg); setStarts(d.starts ?? ""); setNumber(d.number ?? "");
 //     setNames(d.names?.length ? { names: d.names, stats: d.namesStats ?? { rounds: 0, rejected: 0, inputTokens: 0, outputTokens: 0, costUsd: 0, model: "" } } : null);
-//     setPicked(new Set(d.picked ?? [])); setChosenRaw(d.chosenRaw ?? ""); setNickName(d.nickName ?? ""); setAnalysis(null); setCorrectionEdits({});
+//     setPicked(new Set(d.picked ?? [])); setChosenRaw(d.chosenRaw ?? ""); setFinalPicks(d.finalPicks ?? {}); setNickName(d.nickName ?? ""); setAnalysis(null); setCorrectionEdits({});
 //     setOrderId(row.order_id); setCaseId(row.id); setCaseKey(`${phoneDigits(d.phone ?? row.phone ?? "")}|${d.dob ?? row.dob ?? ""}`);
 //     setCaseStatusState(row.status); setTab("calculator");
 //     window.scrollTo({ top: 0, behavior: "smooth" });
@@ -945,7 +950,7 @@
 //                 <thead className="bg-muted/50 text-left">
 //                   <tr>
 //                     <th className="p-2">Name</th><th className="p-2">Total → No.</th><th className="p-2">With surname → No.</th><th className="p-2">Suitability</th>
-//                     <th className="p-2">Corrected spelling</th><th className="p-2">Corrected total → No.</th><th className="p-2">Corrected with surname → No.</th>
+//                     <th className="p-2">Corrected spelling</th><th className="p-2">Corrected total → No.</th><th className="p-2">Corrected with surname → No.</th><th className="p-2">Select</th>
 //                   </tr>
 //                 </thead>
 //                 <tbody>
@@ -955,7 +960,7 @@
 //                     return (
 //                       <tr key={r.name} className="border-t">
 //                         <td className="p-2 font-medium">{capName(r.name)}</td>
-//                         {r.error ? <td className="p-2 text-destructive" colSpan={6}>{r.error}</td> : (
+//                         {r.error ? <td className="p-2 text-destructive" colSpan={7}>{r.error}</td> : (
 //                           <>
 //                             <td className="p-2">{r.total} → {r.number}</td>
 //                             <td className="p-2">{fullText(r.name)}</td>
@@ -970,6 +975,16 @@
 //                             </td>
 //                             <td className="p-2">{cn ? `${cn.total} → ${cn.number}` : "–"}</td>
 //                             <td className="p-2">{corrected ? fullText(corrected) : "–"}</td>
+//                             <td className="p-2">
+//                               <div className="flex gap-1 whitespace-nowrap">
+//                                 {([1, 2] as const).map((o) => (
+//                                   <Button key={o} type="button" size="sm" variant={finalPicks[r.name] === o ? "default" : "outline"}
+//                                     onClick={() => setFinalPicks((cur) => { const next = { ...cur }; if (next[r.name] === o) delete next[r.name]; else next[r.name] = o; return next; })}>
+//                                     Option {o}
+//                                   </Button>
+//                                 ))}
+//                               </div>
+//                             </td>
 //                           </>
 //                         )}
 //                       </tr>
@@ -982,6 +997,7 @@
 //               A corrected spelling is offered for every name that is not “Yes”. It only repeats letters the name already has (one or two letters
 //               doubled). {targetNo ? <>It is aimed at first-name number <b>{targetNo}</b>{selectedRow ? <> (→ full {selectedRow.total})</> : null}, the combination selected in Step 3; press another combination there and this table changes. </> : null}
 //               You can type your own spelling in the box; the report uses what is shown here.
+//               Press “Option 1” or “Option 2” to choose the final names. Several names in one option are written as “Priyanka / Priiyanka / Sushmita Yadav”.
 //             </p>
 //           </div>
 //         )}
@@ -1043,7 +1059,12 @@
 //           caseId={caseId} orderId={orderId} tier={pkg.tier}
 //           dob={dob} phone={phone} gender={gender}
 //           surname={surname} middle={middle} middleNotFather={middleNotFather}
-//           chosenNames={parseNames(chosenRaw).map((n) => { const row = analysis?.find((a) => a.name === n); return capName((row ? correctedOf(row) : "") || n); })}
+//           chosenNames={(() => {
+//             const finalSpelling = (n: string) => { const row = analysis?.find((a) => a.name === n); return capName((row ? correctedOf(row) : "") || n); };
+//             const all = parseNames(chosenRaw);
+//             const options = ([1, 2] as const).map((o) => all.filter((n) => finalPicks[n] === o).map(finalSpelling).join(" / ")).filter(Boolean);
+//             return options.length ? options : all.map(finalSpelling);
+//           })()}
 //           nickName={nickName}
 //           sendWhatsApp={sendWhatsApp}
 //           onSent={() => { void autoStatus("report_shared"); }}
@@ -1054,7 +1075,6 @@
 //     </Tabs>
 //   );
 // }
-
 
 
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -1096,6 +1116,14 @@ interface NamesResponse {
   stats: { rounds: number; rejected: number; inputTokens: number; outputTokens: number; costUsd: number; model: string };
   /** Server remark, e.g. "Only 9 names fit this number and these alphabets". */
   note?: string;
+}
+
+/** Hours from UTC in that zone on the birth date (so summer time is counted). */
+function offsetHours(zone: string, date: string): string {
+  const name = new Intl.DateTimeFormat("en-US", { timeZone: zone, timeZoneName: "longOffset" })
+    .formatToParts(new Date(`${date || new Date().toISOString().slice(0, 10)}T12:00:00Z`)).find((p) => p.type === "timeZoneName")?.value ?? "";
+  const m = /([+-])(\d\d):(\d\d)/.exec(name);
+  return m ? String((m[1] === "-" ? -1 : 1) * (Number(m[2]) + Number(m[3]) / 60)) : "0";
 }
 
 export default function SwarCalculatorModule() {
@@ -1701,7 +1729,7 @@ export default function SwarCalculatorModule() {
         <div className="grid gap-4 md:grid-cols-5">
           <div><Label>Date of birth</Label><Input type="date" value={dob} onChange={(e) => setDob(e.target.value)} /></div>
           <div><Label>Time of birth</Label><Input type="time" value={time} onChange={(e) => setTime(e.target.value)} /></div>
-          <div><Label>Place</Label><PlacePicker value={place} onChange={setPlace} placeholder="" indiaOnly={tz === "5.5"} onPick={(p) => { if (p.timezone === "Asia/Kolkata") setTz("5.5"); }} /></div>
+          <div><Label>Place</Label><PlacePicker value={place} onChange={setPlace} placeholder="" onPick={(p) => { if (p.timezone) setTz(offsetHours(p.timezone, dob)); }} /></div>
           <div>
             <Label>Time zone</Label>
             <Select value={tz} onValueChange={setTz}>
@@ -1712,6 +1740,7 @@ export default function SwarCalculatorModule() {
                 <SelectItem value="4">UAE (UTC+4)</SelectItem>
                 <SelectItem value="-5">US East (UTC-5)</SelectItem>
                 <SelectItem value="-8">US West (UTC-8)</SelectItem>
+                {!["5.5", "0", "4", "-5", "-8"].includes(tz) && <SelectItem value={tz}>{`UTC${Number(tz) >= 0 ? "+" : ""}${tz}`}</SelectItem>}
               </SelectContent>
             </Select>
           </div>
