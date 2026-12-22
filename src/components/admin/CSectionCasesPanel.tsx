@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useToast } from "@/hooks/use-toast";
 import { openWhatsApp } from "@/lib/swar/swarMessage";
-import { fmtDate } from "@/lib/c-section/time.ts";
+import { whatsappMessage } from "@/lib/c-section/format.ts";
 import { CS_STATUS_META, CS_STATUS_ORDER, syncCsOrders, syncCsReports, type CsCaseRow, type CsStatus } from "@/lib/c-section/cases";
 
 export function CSectionCasesPanel({ onOpen, refreshKey }: { onOpen: (row: CsCaseRow) => void; refreshKey: number }) {
@@ -45,9 +45,7 @@ export function CSectionCasesPanel({ onOpen, refreshKey }: { onOpen: (row: CsCas
   const send = (r: CsCaseRow) => {
     const digits = (r.phone ?? "").replace(/\D/g, "");
     if (digits.length < 10) { toast({ title: "This case has no WhatsApp number", variant: "destructive" }); return; }
-    const first = (r.customer_name ?? "").trim().split(/\s+/)[0];
-    const msg = `Namaste ${first} ji 🙏\n\nYour *C-Section Dates Report* from *Ankshaastra* is ready.\n\n📄 *Full detailed report (PDF):*\n${r.data.pdfUrl}\n\n🗓 Doctor's window: ${fmtDate(r.data.start)} to ${fmtDate(r.data.end)}\n\nPlease share these dates with your doctor and confirm the final date and time with them.\n\nWarm regards,\nTeam Ankshaastra ✨`;
-    openWhatsApp(digits.length === 10 ? `91${digits}` : digits, msg);
+    openWhatsApp(digits.length === 10 ? `91${digits}` : digits, whatsappMessage(r.data.pdfUrl));
     void update(r, { status: "report_shared" });
   };
 
