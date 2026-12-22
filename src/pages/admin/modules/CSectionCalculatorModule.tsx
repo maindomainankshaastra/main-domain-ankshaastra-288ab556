@@ -13,7 +13,7 @@ import { analyzeCSection, GRADE_LABEL, type CSectionResult, type DayResult } fro
 import { avoidLines, summaryText, whatsappMessage } from "@/lib/c-section/format.ts";
 import { fmtDate, fmtRange, fmtTime } from "@/lib/c-section/time.ts";
 import { legacyDatabase as supabase } from "@/lib/legacy-database-client";
-import { getWhatsAppMode, openWhatsApp } from "@/lib/swar/swarMessage";
+import { openWhatsApp } from "@/lib/swar/swarMessage";
 import { CalendarView, CSectionExtras } from "@/components/admin/c-section/CSectionVisuals";
 import { generateCSectionReportInBrowser } from "@/lib/c-section/report/browser";
 import { firstName } from "@/lib/c-section/report/pages";
@@ -123,6 +123,8 @@ export default function CSectionCalculatorModule() {
   const [pdfBusy, setPdfBusy] = useState(false);
   const [phone, setPhone] = useState(draft.phone ?? "");
   const [waBusy, setWaBusy] = useState(false);
+  /** Report is uploaded; the next click opens WhatsApp. */
+  const [waReady, setWaReady] = useState<{ result: CSectionResult; phone: string; url: string } | null>(null);
   const [start, setStart] = useState(draft.start ?? "");
   const [end, setEnd] = useState(draft.end ?? "");
   const [placeText, setPlaceText] = useState(draft.placeText ?? "");
@@ -170,6 +172,9 @@ export default function CSectionCalculatorModule() {
     setStart(""); setEnd(""); setPlaceText(""); setPlace(null);
     setGandMool("nakshatra"); setResult(null); setError(""); setCaseId(null);
   };
+
+  // a changed name or number needs a fresh report
+  useEffect(() => { setWaReady(null); }, [mother, father, motherDob, fatherDob, hospital, phone]);
 
   const tz = result?.input.location.tz ?? "Asia/Kolkata";
   const text = useMemo(() => (result ? summaryText(result, { mother, father }) : ""), [result, mother, father]);
@@ -237,22 +242,23 @@ export default function CSectionCalculatorModule() {
     const digits = phone.replace(/\D/g, "");
     if (digits.length < 10) { toast({ title: "Enter the customer's WhatsApp number", variant: "destructive" }); return; }
     const full = digits.length === 10 ? `91${digits}` : digits;
-    // open the tab now: after the PDF is built the browser would block it as a pop-up
-    const win = getWhatsAppMode() === "app" ? null : window.open("", "ankshaastra_whatsapp");
-    win?.document.write("Preparing the report...");
     setWaBusy(true);
     try {
-      const bytes = await buildPdf();
-      const pdfUrl = await saveReport(bytes, new Date().toISOString());
-      const res = openWhatsApp(full, whatsappMessage(pdfUrl));
-      toast({
-        title: res === "opened" ? "WhatsApp opened" : res === "copied" ? "Message copied" : "Pop-up blocked",
-        description: res === "opened" ? "Check the message and press Send." : "Message copied. Open the chat, press Ctrl+V and Send.",
-      });
+      const url = await saveReport(await buildPdf(), null);
+      setWaReady({ result, phone: full, url });
+      toast({ title: "Report ready", description: "Press Open WhatsApp." });
     } catch (e) {
-      win?.close();
       toast({ title: "Could not send", description: e instanceof Error ? e.message : "Unknown error", variant: "destructive" });
     } finally { setWaBusy(false); }
+  };
+
+  /** Runs straight from the click, so the browser does not block the WhatsApp tab. */
+  const openReadyWhatsApp = async () => {
+    if (!waReady) return;
+    const res = openWhatsApp(waReady.phone, whatsappMessage(waReady.url));
+    if (res === "blocked") { toast({ title: "Pop-up blocked", description: "Allow pop-ups for this site and press Open WhatsApp again.", variant: "destructive" }); return; }
+    await supabase.from(TABLE).update({ whatsapp_sent_at: new Date().toISOString() }).eq("pdf_url", waReady.url);
+    await persist("report_shared", { pdfUrl: waReady.url });
   };
 
   const copyWhatsAppText = async () => {
@@ -356,7 +362,7 @@ export default function CSectionCalculatorModule() {
         <AdminPage
           title="Top dates"
           description={`${fmtDate(result.input.windowStart)} to ${fmtDate(result.input.windowEnd)} | ${result.input.location.name ?? ""}`}
-          actions={<div className="flex flex-wrap gap-2"><Button variant="outline" onClick={copy}><Copy className="mr-2 h-4 w-4" />Copy summary</Button><Button variant="outline" onClick={viewPdf} disabled={pdfBusy}><ExternalLink className="mr-2 h-4 w-4" />View report</Button><Button onClick={downloadPdf} disabled={pdfBusy}>{pdfBusy ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <FileDown className="mr-2 h-4 w-4" />}Download PDF report</Button><Button className="bg-green-600 text-white hover:bg-green-700" onClick={sendWhatsApp} disabled={waBusy}>{waBusy ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <MessageCircle className="mr-2 h-4 w-4" />}Send on WhatsApp</Button><Button variant="outline" onClick={copyWhatsAppText}><Copy className="mr-2 h-4 w-4" />Copy WhatsApp text</Button></div>}
+          actions={<div className="flex flex-wrap gap-2"><Button variant="outline" onClick={copy}><Copy className="mr-2 h-4 w-4" />Copy summary</Button><Button variant="outline" onClick={viewPdf} disabled={pdfBusy}><ExternalLink className="mr-2 h-4 w-4" />View report</Button><Button onClick={downloadPdf} disabled={pdfBusy}>{pdfBusy ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <FileDown className="mr-2 h-4 w-4" />}Download PDF report</Button><Button className="bg-green-600 text-white hover:bg-green-700" onClick={waReady?.result === result ? openReadyWhatsApp : sendWhatsApp} disabled={waBusy}>{waBusy ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <MessageCircle className="mr-2 h-4 w-4" />}{waReady?.result === result ? "Open WhatsApp" : "Send on WhatsApp"}</Button><Button variant="outline" onClick={copyWhatsAppText}><Copy className="mr-2 h-4 w-4" />Copy WhatsApp text</Button></div>}
         >
           <div className="space-y-4">
             {result.warnings.map((w, i) => (
