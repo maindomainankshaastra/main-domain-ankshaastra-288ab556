@@ -269,7 +269,7 @@ export function analyzeDay(ymd: string, cfgIn: CSectionResult["input"], eph: Eph
   let noWindowReason: string | undefined;
   if (!windows.length) {
     noWindowReason = dateReasons[0]
-      ?? (excelGrade < 3 ? "Panchang grade stays Neutral/Avoided through the day" : "Every good period clashes with an inauspicious time or falls outside OT hours");
+      ?? (excelGrade < 3 ? "Panchang grade stays Neutral/Avoided through the day" : "Every good period clashes with an inauspicious time or falls outside daytime hours");
   }
   // Full-day muhurat list (Drik-Panchang style). Everything here is computed from sunrise / sunset / the Panchang.
   const auspicious: NamedPeriod[] = [];
