@@ -23,7 +23,7 @@ export function CalendarView({ result }: { result: CSectionResult }) {
   return (
     <div>
       <p className="mb-2 text-sm font-medium">Calendar view</p>
-      <div className="grid max-w-xl grid-cols-7 gap-1">
+      <div className="grid max-w-xl gap-1" style={{ gridTemplateColumns: `repeat(${Math.min(days.length, 7)}, minmax(0, 1fr))` }}>
         {days.slice(0, 7).map((d) => <div key={d.date} className="text-center text-xs text-muted-foreground">{WEEK[weekdayOf(d.date)]}</div>)}
         {days.map((d) => {
           const st = dayStatus(d);
