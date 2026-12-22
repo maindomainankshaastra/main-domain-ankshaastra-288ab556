@@ -100,7 +100,7 @@ function changeLines(d: DayResult, kind: "Tithi" | "Nakshatra" | "Moon sign", ba
   return parts.join("\n");
 }
 
-/** The ten rows of the Canva "Top 3 Delivery Dates Analysis" table. */
+/** The ten rows of the Canva "Top Delivery Dates Analysis" table. */
 function dayRows(d: DayResult, tz: string): [string, string][] {
   const s = d.atSunrise;
   const rahu = d.avoid.find((a) => a.kind === "rahu");
@@ -269,7 +269,7 @@ export function drawMedicalWindow(doc: PDFDocument, f: Fonts, a: Assets, marks: 
   flow.render([
     { t: "p", text: `Your doctor has approved delivery between ${longDate(r.input.windowStart)} and ${longDate(r.input.windowEnd)} (${r.days.length} day${r.days.length === 1 ? "" : "s"}). We analyzed every date in this window, and every time of the day inside ${otPhrase(r.input)}, for ${input.city || "your city"}.` },
     { t: "h", text: "Our Selection Strategy" },
-    { t: "p", text: "From your doctor's window, we selected the 3 dates that offer:" },
+    { t: "p", text: `From your doctor's window, we selected ${r.top.length === 1 ? "the date" : `the ${r.top.length} dates`} that offer${r.top.length === 1 ? "s" : ""}:` },
     { t: "ul", items: [
       "Strong Panchang: favorable tithi, nakshatra and moon sign",
       "Free of Gand Mool and Gandanta",
@@ -385,7 +385,7 @@ function drawLoshuCard(page: PDFPage, f: Fonts, d: DayResult, cx: number, top: n
 export function drawTopDates(doc: PDFDocument, f: Fonts, a: Assets, marks: Mark[], input: ReportInput) {
   const r = input.result, tz = r.input.location.tz;
   r.top.forEach((d, i) => {
-    const flow = new Flow(doc, f, a, "TOP 3 DELIVERY DATES ANALYSIS", `PRIORITY ${d.rank}`, marks, i === 0 ? "Top 3 Delivery Dates Analysis" : undefined);
+    const flow = new Flow(doc, f, a, `TOP ${r.top.length === 1 ? "DELIVERY DATE" : `${r.top.length} DELIVERY DATES`} ANALYSIS`, `PRIORITY ${d.rank}`, marks, i === 0 ? "Top Delivery Dates Analysis" : undefined);
     const rows = dayRows(d, tz).map(([k, v], n) => [String(n + 1), k, v]);
     flow.table([{ w: 56, center: true }, { w: 150, bold: true }, { w: 257 }], ["S NO.", "Topic", "Particulars"], rows, 10, true);
     if (d.notes.length) flow.render([{ t: "p", text: `Note: ${d.notes.join(" ")}`, muted: true }]);
