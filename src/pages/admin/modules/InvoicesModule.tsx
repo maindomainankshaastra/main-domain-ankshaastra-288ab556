@@ -1766,6 +1766,7 @@ import {
 } from "lucide-react";
 // import { downloadMonthlyInvoiceZip, fetchInvoiceDownloadUrl } from "@/lib/invoice-download";
 import { downloadMonthlyInvoiceZip } from "@/lib/invoice-download";
+import { ManualOrderDetails, orderDetails, reportTypeFor, type ReportType } from "@/components/admin/ManualOrderDetails";
 import { createManualInvoice, sendInvoiceEmail, getBusinessGstStateCode } from "@/lib/invoice-actions";
 import { stateCodeFromName } from "@/lib/indian-states";
 import { CONNECTED_SITE_OPTIONS } from "@/lib/connected-sites";
@@ -1906,6 +1907,9 @@ type CreateInvoiceForm = {
     shippingAddress: string;
   gstRate: string;
   hsnCode: string;
+    /** undefined = pick from the service name */
+  reportType?: ReportType;
+  details?: Record<string, string>;
 };
 type CatalogProduct = {
   id: string;
@@ -2653,6 +2657,8 @@ export default function InvoicesModule({ lockedSite, title }: { lockedSite?: str
         customerState: createForm.customerState.trim() || undefined,
         customerPincode: createForm.customerPincode.trim() || undefined,
         customerGstin: createForm.customerGstin.trim() || undefined,
+              reportType: (createForm.reportType ?? reportTypeFor(createForm.serviceTitle)) || undefined,
+        details: orderDetails(createForm.reportType ?? reportTypeFor(createForm.serviceTitle), createForm.details ?? {}),
                 shippingAddress: createForm.sourceWebsite.startsWith("shop.")
           ? createForm.shippingAddress.trim() || undefined
           : undefined,
@@ -3311,6 +3317,14 @@ export default function InvoicesModule({ lockedSite, title }: { lockedSite?: str
                   />
                 )}
               </div>
+                            {!isShopCreate && (
+                <ManualOrderDetails
+                  type={createForm.reportType ?? reportTypeFor(createForm.serviceTitle)}
+                  onType={(t) => setCreateForm((f) => ({ ...f, reportType: t }))}
+                  values={createForm.details ?? {}}
+                  onChange={(details) => setCreateForm((f) => ({ ...f, details }))}
+                />
+              )}
 
               <div className="grid grid-cols-2 gap-3">
                 <div className="space-y-1.5">
