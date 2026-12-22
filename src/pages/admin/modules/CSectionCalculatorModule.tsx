@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
-import { CalendarCheck, Copy, FileDown, Loader2, MessageCircle, TriangleAlert, ExternalLink, Trash2 } from "lucide-react";
+import { useEffect, useMemo, useState } from "react";
+import { CalendarCheck, Copy, FileDown, Loader2, MessageCircle, TriangleAlert, ExternalLink } from "lucide-react";
 import { AdminPage } from "@/components/admin/AdminPage";
 import { PlacePicker } from "@/components/admin/PlacePicker";
 import { Badge } from "@/components/ui/badge";
@@ -8,17 +8,18 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useToast } from "@/hooks/use-toast";
+import { goodReasons } from "@/lib/c-section/insights.ts";
 import { analyzeCSection, GRADE_LABEL, type CSectionResult, type DayResult } from "@/lib/c-section/index.ts";
 import { avoidLines, summaryText, whatsappMessage } from "@/lib/c-section/format.ts";
 import { fmtDate, fmtRange, fmtTime } from "@/lib/c-section/time.ts";
 import { legacyDatabase as supabase } from "@/lib/legacy-database-client";
-import { openWhatsApp } from "@/lib/swar/swarMessage";
+import { getWhatsAppMode, openWhatsApp } from "@/lib/swar/swarMessage";
 import { CalendarView, CSectionExtras } from "@/components/admin/c-section/CSectionVisuals";
 import { generateCSectionReportInBrowser } from "@/lib/c-section/report/browser";
 import { firstName } from "@/lib/c-section/report/pages";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { CSectionCasesPanel } from "@/components/admin/CSectionCasesPanel";
-import { markCsShared, saveCsCase, type CsCaseRow, type CsStatus } from "@/lib/c-section/cases";
+import { saveCsCase, type CsCaseRow, type CsStatus } from "@/lib/c-section/cases";
 
 const gradeClass: Record<number, string> = {
   4: "bg-emerald-100 text-emerald-800 border-emerald-300",
@@ -29,12 +30,12 @@ const gradeClass: Record<number, string> = {
 
 interface Place { name: string; lat: number; lon: number; tz: string }
 
-function DayCard({ d, tz, rank }: { d: DayResult; tz: string; rank: number }) {
+function DayCard({ d, tz }: { d: DayResult; tz: string }) {
   const avoid = avoidLines(d, tz);
   return (
     <div className="rounded-lg border bg-card p-4 space-y-3">
       <div className="flex flex-wrap items-center gap-2">
-        <Badge variant="outline" className="text-sm">Priority {rank}</Badge>
+        <Badge variant="outline" className="text-sm">Priority {d.rank}</Badge>
         <h3 className="font-display text-lg">{fmtDate(d.date)} <span className="text-muted-foreground">({d.weekday})</span></h3>
         <Badge variant="outline" className={gradeClass[d.grade]}>{GRADE_LABEL[d.grade]}</Badge>
         {d.relaxed && <Badge variant="outline" className="bg-amber-50 text-amber-800 border-amber-300">Has cautions</Badge>}
@@ -44,6 +45,9 @@ function DayCard({ d, tz, rank }: { d: DayResult; tz: string; rank: number }) {
         Mulank {d.numerology.mulank} | Bhagyank {d.numerology.bhagyank} | Luck {d.numerology.luckPct}% ({d.numerology.classification})
         {d.sunrise && d.sunset && <> | Sunrise {fmtTime(d.sunrise, tz)}, Sunset {fmtTime(d.sunset, tz)}</>}
       </p>
+      <ul className="ml-4 list-disc text-sm">
+        {goodReasons(d, tz).map((r) => <li key={r}>{r}</li>)}
+      </ul>
       {d.atSunrise && (
         <div>
           <p className="mb-1 text-sm font-medium">Panchang at sunrise</p>
@@ -102,58 +106,10 @@ function loadDraft(): Record<string, any> {
 const BUCKET = "c-section-reports";
 const TABLE = "c_section_reports";
 
-interface SavedReport {
-  id: string; created_at: string; mother_name: string; father_name: string; phone: string | null;
-  hospital: string | null; city: string | null; window_start: string; window_end: string;
-  top_dates: string | null; pdf_url: string; whatsapp_sent_at: string | null;
-}
-
 function shortPdfUrl(path: string): string {
   const host = window.location.origin;
   if (/localhost|127\.0\.0\.1/.test(host)) return supabase.storage.from(BUCKET).getPublicUrl(path).data.publicUrl;
   return `${host}/cs/${path}`;
-}
-
-function PreviousReports({ rows, loading, loadError, onSend, onDelete }: { rows: SavedReport[]; loading: boolean; loadError: string; onSend: (r: SavedReport) => void; onDelete: (r: SavedReport) => void }) {
-  const [q, setQ] = useState("");
-  const shown = rows.filter((r) => `${r.mother_name} ${r.father_name} ${r.phone ?? ""} ${r.hospital ?? ""}`.toLowerCase().includes(q.trim().toLowerCase()));
-  return (
-    <AdminPage title="Previous C-Section reports" description="Every report you generate is saved here, so you can open the PDF or send the link again on WhatsApp.">
-      {loadError && <p className="mb-3 flex items-start gap-2 rounded-md border border-red-300 bg-red-50 p-2 text-sm text-red-800"><TriangleAlert className="mt-0.5 h-4 w-4 shrink-0" />Could not load the history: {loadError}. Run the c_section_reports SQL in Supabase.</p>}
-      <p className="mb-2 text-sm font-medium">Total reports: {rows.length} | Sent on WhatsApp: {rows.filter((r) => r.whatsapp_sent_at).length}</p>
-      <div className="mb-3 max-w-sm"><Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search name, phone or hospital" /></div>
-      {loading ? <p className="text-sm text-muted-foreground">Loading...</p> : shown.length === 0 ? (
-        <p className="text-sm text-muted-foreground">{rows.length ? "No report matches your search." : "No reports yet. They appear here once you download or send one."}</p>
-      ) : (
-        <div className="overflow-x-auto rounded-lg border">
-          <table className="w-full text-sm">
-            <thead className="bg-muted/50 text-left"><tr>
-              <th className="p-2">Created</th><th className="p-2">Parents</th><th className="p-2">WhatsApp</th><th className="p-2">Hospital</th><th className="p-2">Window</th><th className="p-2">Top dates</th><th className="p-2">Actions</th>
-            </tr></thead>
-            <tbody>
-              {shown.map((r) => (
-                <tr key={r.id} className="border-t align-top">
-                  <td className="p-2 whitespace-nowrap">{new Date(r.created_at).toLocaleString("en-IN", { day: "2-digit", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" })}</td>
-                  <td className="p-2">{r.mother_name} &amp; {r.father_name}</td>
-                  <td className="p-2 whitespace-nowrap">{r.phone || "-"}{r.whatsapp_sent_at && <div className="text-xs text-green-700">Sent {new Date(r.whatsapp_sent_at).toLocaleDateString("en-IN", { day: "2-digit", month: "short" })}</div>}</td>
-                  <td className="p-2">{[r.hospital, r.city].filter(Boolean).join(", ") || "-"}</td>
-                  <td className="p-2 whitespace-nowrap">{fmtDate(r.window_start)} to {fmtDate(r.window_end)}</td>
-                  <td className="p-2 whitespace-pre-line text-xs">{r.top_dates}</td>
-                  <td className="p-2">
-                    <div className="flex gap-2">
-                      <Button size="sm" variant="outline" asChild><a href={r.pdf_url} target="_blank" rel="noreferrer"><ExternalLink className="mr-1 h-3.5 w-3.5" />PDF</a></Button>
-                      <Button size="sm" className="bg-green-600 text-white hover:bg-green-700" onClick={() => onSend(r)}><MessageCircle className="mr-1 h-3.5 w-3.5" />Send</Button>
-                      <Button size="sm" variant="outline" className="border-red-300 text-red-600 hover:bg-red-50 hover:text-red-700" onClick={() => onDelete(r)} title="Delete this report"><Trash2 className="h-3.5 w-3.5" /></Button>
-                    </div>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      )}
-    </AdminPage>
-  );
 }
 
 export default function CSectionCalculatorModule() {
@@ -167,9 +123,6 @@ export default function CSectionCalculatorModule() {
   const [pdfBusy, setPdfBusy] = useState(false);
   const [phone, setPhone] = useState(draft.phone ?? "");
   const [waBusy, setWaBusy] = useState(false);
-  const [history, setHistory] = useState<SavedReport[]>([]);
-  const [historyLoading, setHistoryLoading] = useState(true);
-  const [historyError, setHistoryError] = useState("");
   const [start, setStart] = useState(draft.start ?? "");
   const [end, setEnd] = useState(draft.end ?? "");
   const [placeText, setPlaceText] = useState(draft.placeText ?? "");
@@ -210,14 +163,6 @@ export default function CSectionCalculatorModule() {
     setGandMool(d.gandMool ?? "nakshatra"); setResult(null); setError("");
     setTab("calculator");
   };
-
-  const loadHistory = useCallback(async () => {
-    const { data, error: err } = await supabase.from(TABLE).select("*").order("created_at", { ascending: false }).limit(200);
-    if (err) setHistoryError(err.message);
-    else { setHistoryError(""); setHistory((data ?? []) as unknown as SavedReport[]); }
-    setHistoryLoading(false);
-  }, []);
-  useEffect(() => { void loadHistory(); }, [loadHistory]);
 
   const clearForm = () => {
     try { localStorage.removeItem(DRAFT_KEY); } catch { /* ignore */ }
@@ -274,7 +219,7 @@ export default function CSectionCalculatorModule() {
     if (up.error) throw new Error(`Upload failed: ${up.error.message}. Create the public bucket "${BUCKET}" in Supabase (see the SQL file).`);
     const pdfUrl = shortPdfUrl(path);
     if (result) {
-      const tops = result.top.slice(0, 3).map((d, i) => `${i + 1}. ${fmtDate(d.date)} (${d.weekday.slice(0, 3)})`).join("\n");
+      const tops = result.top.slice(0, 3).map((d) => `${d.rank}. ${fmtDate(d.date)} (${d.weekday.slice(0, 3)})`).join("\n");
       const ins = await supabase.from(TABLE).insert({
         mother_name: mother.trim(), father_name: father.trim(), phone: phone.replace(/\D/g, "") || null,
         hospital: hospital.trim() || null, city: place?.name ?? null,
@@ -282,7 +227,6 @@ export default function CSectionCalculatorModule() {
         top_dates: tops, pdf_path: path, pdf_url: pdfUrl, whatsapp_sent_at: sentAt,
       });
       if (ins.error) toast({ title: "Report not added to history", description: `${ins.error.message}. Run the c_section_reports SQL in Supabase.`, variant: "destructive" });
-      else void loadHistory();
     }
     await persist(sentAt ? "report_shared" : "report_created", { pdfUrl });
     return pdfUrl;
@@ -293,6 +237,9 @@ export default function CSectionCalculatorModule() {
     const digits = phone.replace(/\D/g, "");
     if (digits.length < 10) { toast({ title: "Enter the customer's WhatsApp number", variant: "destructive" }); return; }
     const full = digits.length === 10 ? `91${digits}` : digits;
+    // open the tab now: after the PDF is built the browser would block it as a pop-up
+    const win = getWhatsAppMode() === "app" ? null : window.open("", "ankshaastra_whatsapp");
+    win?.document.write("Preparing the report...");
     setWaBusy(true);
     try {
       const bytes = await buildPdf();
@@ -303,35 +250,9 @@ export default function CSectionCalculatorModule() {
         description: res === "opened" ? "Check the message and press Send." : "Message copied. Open the chat, press Ctrl+V and Send.",
       });
     } catch (e) {
+      win?.close();
       toast({ title: "Could not send", description: e instanceof Error ? e.message : "Unknown error", variant: "destructive" });
     } finally { setWaBusy(false); }
-  };
-
-  /** Deletes a saved report (history row and its PDF file) after confirmation. */
-  const deleteReport = async (r: SavedReport) => {
-    if (!window.confirm(`Delete the report of ${r.mother_name} & ${r.father_name}? The PDF link will stop working. This cannot be undone.`)) return;
-    const { error: err } = await supabase.from(TABLE).delete().eq("id", r.id);
-    if (err) { toast({ title: "Could not delete the report", description: err.message, variant: "destructive" }); return; }
-    // best effort: also remove the PDF file from storage
-    try {
-      const path = decodeURIComponent(r.pdf_url.split(/\/cs\/|\/c-section-reports\//).pop() ?? "").split("?")[0];
-      if (path) await supabase.storage.from(BUCKET).remove([path]);
-    } catch { /* the row is already deleted */ }
-    setHistory((h) => h.filter((x) => x.id !== r.id));
-    toast({ title: "Report deleted" });
-  };
-
-  /** Re-send the link of an already generated report (no new PDF). */
-  const resend = async (r: SavedReport) => {
-    const digits = (r.phone ?? "").replace(/\D/g, "");
-    if (digits.length < 10) { toast({ title: "This report has no WhatsApp number", variant: "destructive" }); return; }
-    const first = r.mother_name.trim().split(/\s+/)[0];
-    const msg = `Namaste ${first} ji 🙏\n\nYour *C-Section Dates Report* from *Ankshaastra* is ready.\n\n📄 *Full detailed report (PDF):*\n${r.pdf_url}\n\n🗓 Doctor's window: ${fmtDate(r.window_start)} to ${fmtDate(r.window_end)}\n\nPlease share these dates with your doctor and confirm the final date and time with them.\n\nWarm regards,\nTeam Ankshaastra ✨`;
-    openWhatsApp(digits.length === 10 ? `91${digits}` : digits, msg);
-    await supabase.from(TABLE).update({ whatsapp_sent_at: new Date().toISOString() }).eq("id", r.id);
-    await markCsShared(supabase, r.pdf_url);
-    setCasesTick((n) => n + 1);
-    void loadHistory();
   };
 
   const copyWhatsAppText = async () => {
@@ -442,7 +363,7 @@ export default function CSectionCalculatorModule() {
               <p key={i} className="flex items-start gap-2 rounded-md border border-amber-300 bg-amber-50 p-2 text-sm text-amber-900"><TriangleAlert className="mt-0.5 h-4 w-4 shrink-0" />{w}</p>
             ))}
             <CalendarView result={result} />
-            {result.top.map((d, i) => <DayCard key={d.date} d={d} tz={tz} rank={i + 1} />)}
+            {result.top.map((d) => <DayCard key={d.date} d={d} tz={tz} />)}
 
             <div>
               <p className="mb-2 text-sm font-medium">All dates in the window</p>
@@ -471,7 +392,6 @@ export default function CSectionCalculatorModule() {
         </AdminPage>
       )}
 
-      <PreviousReports rows={history} loading={historyLoading} loadError={historyError} onSend={resend} onDelete={deleteReport} />
       </TabsContent>
     </Tabs>
   );
