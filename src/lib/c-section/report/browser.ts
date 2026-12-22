@@ -7,7 +7,18 @@ const ASSET_BASE = "/c-section-assets";
 const STATIC_BASE = "/c-section-static";
 const FONT_BASE = "/name-check-assets/fonts";
 
-async function fetchBytes(url: string): Promise<Uint8Array> {
+/** Report pages, images and fonts are downloaded once per visit, then reused. */
+const cache = new Map<string, Promise<Uint8Array>>();
+function fetchBytes(url: string): Promise<Uint8Array> {
+  let hit = cache.get(url);
+  if (!hit) {
+    hit = download(url).catch((e) => { cache.delete(url); throw e; });
+    cache.set(url, hit);
+  }
+  return hit;
+}
+
+async function download(url: string): Promise<Uint8Array> {
   const res = await fetch(url);
   if (!res.ok) throw new Error(`Could not load ${url} (${res.status})`);
   return new Uint8Array(await res.arrayBuffer());
