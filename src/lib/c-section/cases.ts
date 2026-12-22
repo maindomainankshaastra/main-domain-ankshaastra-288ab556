@@ -97,7 +97,7 @@ export function csOrderForm(o: Record<string, any>) {
 export async function syncCsOrders(client: any): Promise<number> {
   const { data: orders, error } = await client.from("orders").select("*").order("created_at", { ascending: false }).limit(400);
   if (error) throw error;
-  const wanted = (orders ?? []).filter((o: any) => /c[\s-]?section/i.test(String(o.service_title ?? "")) && isPaidLike(o));
+    const wanted = (orders ?? []).filter((o: any) => (/c[\s-]?section/i.test(String(o.service_title ?? "")) || o.metadata?.reportType === "c_section") && isPaidLike(o));
   if (!wanted.length) return 0;
   const { data: existing, error: e2 } = await client.from(TABLE).select("order_id").in("order_id", wanted.map((o: any) => String(o.id)));
   if (e2) throw e2;
