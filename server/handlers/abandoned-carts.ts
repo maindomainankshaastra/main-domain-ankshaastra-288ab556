@@ -557,7 +557,6 @@
 //   return res.status(200).json({ count: cartRows.length, orders: cartRows, whatsappCount: whatsappRows.length, errors, sheetSynced });
 // }
 
-
 import { getUserFromAuthHeader, hasModuleAccess } from '../lib/auth-api.js';
 import { getSupabaseAdmin } from '../lib/supabase-admin.js';
 import {
@@ -861,5 +860,5 @@ export default async function handler(req: Req, res: Res) {
   const upsell = await upsellPromise;
   if (!upsell.ok) errors.push(`Name Check Upsell sync failed: ${upsell.error || 'unknown'}`);
 
-  return res.status(200).json({ count: cartRows.length, orders: cartRows, whatsappCount: whatsappRows.length, errors, sheetSynced });
+  return res.status(200).json({ count: cartRows.length, orders: cartRows, whatsappCount: whatsappRows.length, errors, sheetSynced, upsellOk: upsell.ok, upsellReports: upsell.count });
 }
