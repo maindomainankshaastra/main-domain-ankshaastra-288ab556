@@ -281,6 +281,10 @@ export default async function handler(req: Req, res: Res) {
                     ...shopGstOverride,
           createdByAdmin: user.id,
           manualEntry: true,
+                    // same place the website forms save to, so the report modules can read it
+          ...(body.reportType && body.details
+            ? { reportType: String(body.reportType), formSnapshot: body.details }
+            : {}),
           currentCity: customerCity || null,
           customerState: customerState || null,
           pincode: customerPincode || null,
