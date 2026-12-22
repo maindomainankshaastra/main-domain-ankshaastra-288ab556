@@ -196,7 +196,7 @@ export interface SyncResult { created: number; linked: number; scanned: number }
 /** Creates a "New" case for every paid baby-name order that has none yet. */
 export async function syncOrdersToCases(client: any): Promise<SyncResult> {
   const { data: orders, error } = await client
-    .from("orders").select("*").in("service_title", BABY_SERVICE_SLUGS)
+        .from("orders").select("*").or(`service_title.in.(${BABY_SERVICE_SLUGS.join(",")}),metadata->>reportType.eq.swar`)
     .gte("created_at", new Date(Date.now() - CASE_WINDOW_DAYS * 86400000).toISOString())
     .order("created_at", { ascending: false }).limit(300);
   if (error) throw error;
