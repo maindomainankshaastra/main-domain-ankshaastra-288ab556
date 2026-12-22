@@ -43,9 +43,25 @@ export async function saveCsCase(client: any, id: string | null, form: Record<st
   return data as CsCaseRow;
 }
 
-/** Re-sending an old report moves its case to "Final Report Shared". */
-export async function markCsShared(client: any, pdfUrl: string) {
-  await client.from(TABLE).update({ status: "report_shared" }).eq("data->>pdfUrl", pdfUrl);
+/** Reports saved before cases existed become cases too, so their PDF can still be opened and sent. */
+export async function syncCsReports(client: any) {
+  const { data: reports, error } = await client.from("c_section_reports").select("*").order("created_at", { ascending: false }).limit(200);
+  if (error) throw error;
+  const { data: cases, error: e2 } = await client.from(TABLE).select("data").limit(1000);
+  if (e2) throw e2;
+  const key = (phone: unknown, mother: unknown, start: unknown, end: unknown) =>
+    [String(phone ?? "").replace(/\D/g, "").slice(-10), String(mother ?? "").trim().toLowerCase(), start, end].join("|");
+  const have = new Set((cases ?? []).map((c: any) => key(c.data?.phone, c.data?.mother, c.data?.start, c.data?.end)));
+  for (const r of reports ?? []) {
+    const k = key(r.phone, r.mother_name, r.window_start, r.window_end);
+    if (have.has(k)) continue; // newest report of the same customer and window wins
+    have.add(k);
+    const { error: e3 } = await client.from(TABLE).insert({
+      customer_name: r.mother_name, phone: r.phone, status: r.whatsapp_sent_at ? "report_shared" : "report_created",
+      data: { mother: r.mother_name, father: r.father_name, phone: r.phone ?? "", hospital: r.hospital ?? "", placeText: r.city ?? "", start: r.window_start, end: r.window_end, pdfUrl: r.pdf_url },
+    });
+    if (e3) throw e3;
+  }
 }
 
 /** Every key of the order form, lower-cased, nested objects joined: person1.firstName -> "person1firstname". */
