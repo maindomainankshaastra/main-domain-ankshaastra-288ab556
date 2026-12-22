@@ -413,7 +413,7 @@ export function ncOrderDetails(o: Record<string, any>): NcOrderDetails {
 export async function syncNcOrdersToCases(client: any): Promise<number> {
   const { data: orders, error } = await client.from("orders").select("*").order("created_at", { ascending: false }).limit(400);
   if (error) throw error;
-  const wanted = (orders ?? []).filter((o: any) => /name.?correction/i.test(String(o.service_title ?? "")) && isPaidLike(o));
+    const wanted = (orders ?? []).filter((o: any) => (/name.?correction/i.test(String(o.service_title ?? "")) || o.metadata?.reportType === "name_correction") && isPaidLike(o));
   if (!wanted.length) return 0;
   const { data: existing } = await client.from(TABLE).select("order_id").in("order_id", wanted.map((o: any) => String(o.id)));
   const have = new Set((existing ?? []).map((r: any) => String(r.order_id)));
