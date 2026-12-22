@@ -35,3 +35,13 @@ export function mergedAvoid(d: DayResult): [number, number][] {
   }
   return out;
 }
+
+/** Why a date is suggested, as short pointers. */
+export function goodReasons(d: DayResult, tz: string): string[] {
+  const out = [`Mulank ${d.numerology.mulank}, Bhagyank ${d.numerology.bhagyank}: luck ${d.numerology.luckPct}% (${d.numerology.classification})`];
+  if (d.atSunrise) out.push(`At sunrise: ${d.atSunrise.paksha} ${d.atSunrise.tithi} tithi, ${d.atSunrise.nakshatra} nakshatra, Moon in ${d.atSunrise.rashi}`);
+  const best = d.recommended[0];
+  if (best) out.push(`Best shubh time: ${fmtRange(best.start, best.end, tz)} (${best.lagna} lagna)`);
+  if (d.relaxed) out.push("Shubh time has cautions, please check them");
+  return out;
+}
