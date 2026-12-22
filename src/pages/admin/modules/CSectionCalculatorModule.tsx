@@ -46,18 +46,11 @@ function DayCard({ d, tz }: { d: DayResult; tz: string }) {
         {d.sunrise && d.sunset && <> | Sunrise {fmtTime(d.sunrise, tz)}, Sunset {fmtTime(d.sunset, tz)}</>}
       </p>
       <ul className="ml-4 list-disc text-sm">
-        {goodReasons(d, tz).map((r) => <li key={r}>{r}</li>)}
+        {goodReasons(d, tz).map((r) => {
+          const cut = r.indexOf(": ");
+          return <li key={r}>{cut < 0 ? r : <><span className="font-semibold">{r.slice(0, cut + 1)}</span>{r.slice(cut + 1)}</>}</li>;
+        })}
       </ul>
-      {d.atSunrise && (
-        <div>
-          <p className="mb-1 text-sm font-medium">Panchang at sunrise</p>
-          <dl className="grid grid-cols-2 gap-2 text-sm md:grid-cols-3">
-            {[["Paksha", d.atSunrise.paksha], ["Tithi", d.atSunrise.tithi], ["Nakshatra", d.atSunrise.nakshatra], ["Moon sign (Rashi)", d.atSunrise.rashi], ["Yoga", d.atSunrise.yoga], ["Karana", d.atSunrise.karana]].map(([label, val]) => (
-              <div key={label} className="rounded-md border px-2 py-1"><dt className="text-xs text-muted-foreground">{label}</dt><dd className="font-medium">{val}</dd></div>
-            ))}
-          </dl>
-        </div>
-      )}
       {d.changes.length > 0 && (
         <p className="text-xs text-muted-foreground">
           Changes: {d.changes.map((c) => `${fmtTime(c.at, tz)} ${c.what}`).join("; ")}
@@ -123,6 +116,8 @@ export default function CSectionCalculatorModule() {
   const [pdfBusy, setPdfBusy] = useState(false);
   const [phone, setPhone] = useState(draft.phone ?? "");
   const [waBusy, setWaBusy] = useState(false);
+  const [viewBusy, setViewBusy] = useState(false);
+  const [viewReady, setViewReady] = useState<{ result: CSectionResult; url: string } | null>(null);
   /** Report is uploaded; the next click opens WhatsApp. */
   const [waReady, setWaReady] = useState<{ result: CSectionResult; phone: string; url: string } | null>(null);
   const [start, setStart] = useState(draft.start ?? "");
@@ -174,7 +169,7 @@ export default function CSectionCalculatorModule() {
   };
 
   // a changed name or number needs a fresh report
-  useEffect(() => { setWaReady(null); }, [mother, father, motherDob, fatherDob, hospital, phone]);
+  useEffect(() => { setWaReady(null); setViewReady(null); }, [mother, father, motherDob, fatherDob, hospital, phone]);
 
   const tz = result?.input.location.tz ?? "Asia/Kolkata";
   const text = useMemo(() => (result ? summaryText(result, { mother, father }) : ""), [result, mother, father]);
@@ -207,6 +202,7 @@ export default function CSectionCalculatorModule() {
 
   const buildPdf = async () => {
     if (!result) throw new Error("Calculate the dates first");
+    if (!result.top.length) throw new Error("No date in this window has a clean shubh time. Ask the doctor for a wider window.");
     if (!mother.trim() || !father.trim()) throw new Error("Enter both parents' names first");
     if (!motherDob || !fatherDob) throw new Error("Enter both parents' dates of birth first");
     return generateCSectionReportInBrowser({
@@ -267,20 +263,20 @@ export default function CSectionCalculatorModule() {
     catch { toast({ title: "Could not copy", variant: "destructive" }); }
   };
 
-  /** Opens the report in a new tab. Nothing is downloaded or saved to history. */
+  /** First click builds the report, the next one opens it. Nothing is downloaded or saved to history. */
   const viewPdf = async () => {
-    // open the tab during the click itself, or the browser blocks it as a pop-up
-    const win = window.open("", "_blank");
-    if (!win) { toast({ title: "Pop-up blocked", description: "Allow pop-ups for this site, then press View report again.", variant: "destructive" }); return; }
-    win.document.write("Preparing the report...");
-    setPdfBusy(true);
+    if (viewReady?.result === result) {
+      if (!window.open(viewReady.url, "_blank")) toast({ title: "Pop-up blocked", description: "Allow pop-ups for this site and press Open report again.", variant: "destructive" });
+      return;
+    }
+    if (!result) return;
+    setViewBusy(true);
     try {
       const bytes = await buildPdf();
-      win.location.href = URL.createObjectURL(new Blob([bytes as unknown as BlobPart], { type: "application/pdf" }));
+      setViewReady({ result, url: URL.createObjectURL(new Blob([bytes as unknown as BlobPart], { type: "application/pdf" })) });
     } catch (e) {
-      win.close();
       toast({ title: "Could not create the PDF", description: e instanceof Error ? e.message : "Unknown error", variant: "destructive" });
-    } finally { setPdfBusy(false); }
+    } finally { setViewBusy(false); }
   };
 
   const downloadPdf = async () => {
@@ -362,7 +358,7 @@ export default function CSectionCalculatorModule() {
         <AdminPage
           title="Top dates"
           description={`${fmtDate(result.input.windowStart)} to ${fmtDate(result.input.windowEnd)} | ${result.input.location.name ?? ""}`}
-          actions={<div className="flex flex-wrap gap-2"><Button variant="outline" onClick={copy}><Copy className="mr-2 h-4 w-4" />Copy summary</Button><Button variant="outline" onClick={viewPdf} disabled={pdfBusy}><ExternalLink className="mr-2 h-4 w-4" />View report</Button><Button onClick={downloadPdf} disabled={pdfBusy}>{pdfBusy ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <FileDown className="mr-2 h-4 w-4" />}Download PDF report</Button><Button className="bg-green-600 text-white hover:bg-green-700" onClick={waReady?.result === result ? openReadyWhatsApp : sendWhatsApp} disabled={waBusy}>{waBusy ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <MessageCircle className="mr-2 h-4 w-4" />}{waReady?.result === result ? "Open WhatsApp" : "Send on WhatsApp"}</Button><Button variant="outline" onClick={copyWhatsAppText}><Copy className="mr-2 h-4 w-4" />Copy WhatsApp text</Button></div>}
+          actions={<div className="flex flex-wrap gap-2"><Button variant="outline" onClick={copy}><Copy className="mr-2 h-4 w-4" />Copy summary</Button><Button variant="outline" onClick={viewPdf} disabled={viewBusy}>{viewBusy ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <ExternalLink className="mr-2 h-4 w-4" />}{viewBusy ? "Preparing..." : viewReady?.result === result ? "Open report" : "View report"}</Button><Button onClick={downloadPdf} disabled={pdfBusy}>{pdfBusy ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <FileDown className="mr-2 h-4 w-4" />}Download PDF report</Button><Button className="bg-green-600 text-white hover:bg-green-700" onClick={waReady?.result === result ? openReadyWhatsApp : sendWhatsApp} disabled={waBusy}>{waBusy ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <MessageCircle className="mr-2 h-4 w-4" />}{waReady?.result === result ? "Open WhatsApp" : "Send on WhatsApp"}</Button><Button variant="outline" onClick={copyWhatsAppText}><Copy className="mr-2 h-4 w-4" />Copy WhatsApp text</Button></div>}
         >
           <div className="space-y-4">
             {result.warnings.map((w, i) => (
