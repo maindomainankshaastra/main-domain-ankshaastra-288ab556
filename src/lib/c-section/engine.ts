@@ -339,7 +339,8 @@ export function analyze(input: CSectionInput, eph: Ephemeris): CSectionResult {
     b.grade - a.grade || b.score - a.score || b.numerology.luckPct - a.numerology.luckPct ||
     b.cleanMinutes - a.cleanMinutes || a.date.localeCompare(b.date));
   ranked.forEach((d, i) => { d.rank = i + 1; });
-  const top = ranked.slice(0, cfg.topN);
+  // best dates by rank, listed earliest first; d.rank stays the priority
+  const top = ranked.slice(0, cfg.topN).sort((a, b) => a.date.localeCompare(b.date));
   const withWindow = top.filter((d) => d.windows.length).length;
   for (const d of top) if (d.relaxed) warnings.push(`${d.date}: no time is clean on Bhadra / Ashubh Yoga / Gandanta Lagna, so its windows carry a caution.`);
   if (withWindow < cfg.topN) warnings.push(`Only ${withWindow} date(s) in this window have a clean shubh time. Ask the doctor for a wider window if possible.`);
