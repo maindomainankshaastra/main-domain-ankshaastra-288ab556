@@ -2,7 +2,7 @@ import { Badge } from "@/components/ui/badge";
 import type { CSectionResult, DayResult } from "@/lib/c-section/index.ts";
 import { avoidReasons, dayStatus, mergedAvoid, type DayStatus } from "@/lib/c-section/insights.ts";
 import { babyLoshu } from "@/lib/c-section/loshu.ts";
-import { fmtDate, fmtRange, weekdayOf, zonedToUtc } from "@/lib/c-section/time.ts";
+import { fmtDate, weekdayOf } from "@/lib/c-section/time.ts";
 
 const STATUS_CELL: Record<DayStatus, string> = {
   green: "bg-emerald-100 border-emerald-400 text-emerald-900",
@@ -20,15 +20,12 @@ const MONTH = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "O
 /** 1) Calendar of the whole window: green / yellow / red per date. */
 export function CalendarView({ result }: { result: CSectionResult }) {
   const days = result.days;
-  const cells: (DayResult | null)[] = [...Array(weekdayOf(days[0].date)).fill(null), ...days];
-  while (cells.length % 7 !== 0) cells.push(null);
   return (
     <div>
       <p className="mb-2 text-sm font-medium">Calendar view</p>
       <div className="grid max-w-xl grid-cols-7 gap-1">
-        {WEEK.map((w) => <div key={w} className="text-center text-xs text-muted-foreground">{w}</div>)}
-        {cells.map((d, i) => {
-          if (!d) return <div key={i} />;
+        {days.slice(0, 7).map((d) => <div key={d.date} className="text-center text-xs text-muted-foreground">{WEEK[weekdayOf(d.date)]}</div>)}
+        {days.map((d) => {
           const st = dayStatus(d);
           const dayNo = Number(d.date.slice(8));
           const showMonth = dayNo === 1 || d.date === days[0].date;
@@ -81,63 +78,6 @@ function AvoidDates({ result }: { result: CSectionResult }) {
   );
 }
 
-/** 3) One bar per date: shubh (green), avoid (red), Abhijit / Vijaya (gold) across OT hours. */
-function DayTimelines({ result }: { result: CSectionResult }) {
-  const { otStart, otEnd, location } = result.input;
-  const tz = location.tz;
-  const startH = Number(otStart.slice(0, 2));
-  const endH = Number(otEnd.slice(0, 2));
-  const ticks: number[] = [];
-  for (let h = startH; h <= endH; h++) if (h % 2 === 0) ticks.push(h);
-  const hourLabel = (h: number) => `${h % 12 || 12}${h < 12 ? "a" : "p"}`;
-
-  return (
-    <div>
-      <p className="mb-2 text-sm font-medium">Day timeline ({result.input.otCustom ? "OT" : "day hours"} {otStart} to {otEnd})</p>
-      <div className="mb-2 flex flex-wrap gap-3 text-xs text-muted-foreground">
-        <span className="flex items-center gap-1"><span className="inline-block h-2.5 w-4 rounded-sm bg-emerald-500" />Shubh time</span>
-        <span className="flex items-center gap-1"><span className="inline-block h-2.5 w-4 rounded-sm bg-red-500" />Avoid (Rahu, Yamaganda, Gulika, Gand Mool, Gandanta, Bhadra...)</span>
-        <span className="flex items-center gap-1"><span className="inline-block h-2.5 w-4 rounded-sm bg-yellow-500" />Abhijit / Vijaya muhurat</span>
-      </div>
-      <div className="space-y-3">
-        {result.ranked.map((d) => {
-          const s = zonedToUtc(d.date, otStart, tz).getTime();
-          const e = zonedToUtc(d.date, otEnd, tz).getTime();
-          const pct = (t: number) => Math.max(0, Math.min(100, ((t - s) / (e - s)) * 100));
-          const box = (a: number, b: number) => ({ left: `${pct(a)}%`, width: `${Math.max(0.6, pct(b) - pct(a))}%` });
-          const gold = d.parts ? [d.parts.abhijit, d.parts.vijaya] : [];
-          return (
-            <div key={d.date} className="grid grid-cols-[7.5rem_1fr] items-center gap-2">
-              <div className="text-xs">
-                <p className="font-medium">{fmtDate(d.date).slice(0, 6)} {d.weekday.slice(0, 3)}</p>
-                <p className="text-muted-foreground">Rank {d.rank}</p>
-              </div>
-              <div>
-                <div className="space-y-px rounded bg-muted p-px">
-                  <div className="relative h-2.5">
-                    {gold.map((g, i) => <div key={i} className="absolute h-full rounded-sm bg-yellow-500" style={box(g.start.getTime(), g.end.getTime())} title={i === 0 ? `Abhijit ${fmtRange(g.start, g.end, tz)}` : `Vijaya ${fmtRange(g.start, g.end, tz)}`} />)}
-                  </div>
-                  <div className="relative h-3">
-                    {d.windows.map((w, i) => <div key={i} className="absolute h-full rounded-sm bg-emerald-500" style={box(w.start.getTime(), w.end.getTime())} title={`Shubh ${fmtRange(w.start, w.end, tz)} (${w.lagna} lagna)`} />)}
-                  </div>
-                  <div className="relative h-3">
-                    {d.avoid.map((a, i) => <div key={i} className="absolute h-full rounded-sm bg-red-500/80" style={box(a.start.getTime(), a.end.getTime())} title={`${a.label} ${fmtRange(a.start, a.end, tz)}`} />)}
-                  </div>
-                </div>
-                <div className="relative mt-0.5 h-3 text-[10px] text-muted-foreground">
-                  {ticks.map((h) => (
-                    <span key={h} className="absolute -translate-x-1/2" style={{ left: `${pct(zonedToUtc(d.date, `${String(h).padStart(2, "0")}:00`, tz).getTime())}%` }}>{hourLabel(h)}</span>
-                  ))}
-                </div>
-              </div>
-            </div>
-          );
-        })}
-      </div>
-    </div>
-  );
-}
-
 /** 4) Baby's Lo Shu grid for every date in the window (not the parents'). */
 function BabyLoshuGrids({ result }: { result: CSectionResult }) {
   return (
@@ -178,12 +118,11 @@ function BabyLoshuGrids({ result }: { result: CSectionResult }) {
   );
 }
 
-/** Avoid dates + timelines + baby Lo Shu grids. (CalendarView is placed separately, above the top-3 cards.) */
+/** Avoid dates + baby Lo Shu grids. (CalendarView is placed separately, above the top-3 cards.) */
 export function CSectionExtras({ result }: { result: CSectionResult }) {
   return (
     <div className="space-y-8">
       <AvoidDates result={result} />
-      <DayTimelines result={result} />
       <BabyLoshuGrids result={result} />
     </div>
   );
