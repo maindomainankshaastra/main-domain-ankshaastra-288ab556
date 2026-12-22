@@ -244,7 +244,7 @@ export default function CSectionCalculatorModule() {
     try {
       const bytes = await buildPdf();
       const pdfUrl = await saveReport(bytes, new Date().toISOString());
-      const res = openWhatsApp(full, whatsappMessage(result, { mother, father, pdfUrl }));
+      const res = openWhatsApp(full, whatsappMessage(pdfUrl));
       toast({
         title: res === "opened" ? "WhatsApp opened" : res === "copied" ? "Message copied" : "Pop-up blocked",
         description: res === "opened" ? "Check the message and press Send." : "Message copied. Open the chat, press Ctrl+V and Send.",
@@ -257,7 +257,7 @@ export default function CSectionCalculatorModule() {
 
   const copyWhatsAppText = async () => {
     if (!result) return;
-    try { await navigator.clipboard.writeText(whatsappMessage(result, { mother, father })); toast({ title: "Message copied" }); }
+    try { await navigator.clipboard.writeText(whatsappMessage()); toast({ title: "Message copied" }); }
     catch { toast({ title: "Could not copy", variant: "destructive" }); }
   };
 
