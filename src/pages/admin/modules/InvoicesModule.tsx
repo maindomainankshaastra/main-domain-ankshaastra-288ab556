@@ -1712,7 +1712,7 @@
 //   );
 // }
 
-
+import { siteLabel } from "@/lib/connected-sites"; 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { legacyDatabase as supabase } from "@/lib/legacy-database-client";
@@ -2931,8 +2931,8 @@ export default function InvoicesModule({ lockedSite, title }: { lockedSite?: str
             <div>
               <div className="flex items-center gap-2 mb-1">
                 <Badge variant="outline" className="text-xs">
-                  {i.source_website || "ankshaastra.com"}
-                </Badge>
+  {siteLabel(i.source_website)}
+</Badge>
                 <p className="font-semibold text-primary">{i.invoice_number}</p>
               </div>
               <p className="text-sm text-muted-foreground">{i.customer_name} · {i.service_title}</p>
@@ -3125,7 +3125,7 @@ export default function InvoicesModule({ lockedSite, title }: { lockedSite?: str
               </div>
               <div className="flex justify-between border-b border-border pb-2">
                 <span className="text-muted-foreground">Website</span>
-                <span className="font-medium">{viewInvoice.source_website || "ankshaastra.com"}</span>
+                <span className="font-medium">{siteLabel(viewInvoice.source_website)}</span>
               </div>
               <div className="flex justify-between pb-1">
                 <span className="text-muted-foreground">Created Date</span>
