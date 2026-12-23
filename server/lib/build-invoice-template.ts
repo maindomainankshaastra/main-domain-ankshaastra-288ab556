@@ -1,5 +1,8 @@
 
 
+
+
+
 // import { calculateGst, type GstBreakdown } from './gst.js';
 // import { amountInWordsInr } from './amount-in-words.js';
 // import { resolveSacCode, resolveDefaultGstRate } from './invoice-constants.js';
@@ -179,6 +182,8 @@
 //   order: OrderRow;
 //   gstConfig?: GstConfigRow | null;
 //   invoiceNumber: string;
+//   /** YYYY-MM-DD; default = today in IST. */
+//   invoiceDate?: string;
 //   paymentId?: string;
 //   paymentMethod?: string;
 //   serviceSubjects?: Array<{ person_index: number; full_name: string }>;
@@ -224,10 +229,14 @@
 //     customerStateCode,
 //   });
  
-//   const invoiceDate = new Date().toLocaleDateString('en-GB', {
+//   const invoiceDateSource = /^\d{4}-\d{2}-\d{2}$/.test(input.invoiceDate || '')
+//     ? new Date(`${input.invoiceDate}T12:00:00+05:30`)
+//     : new Date();
+//   const invoiceDate = invoiceDateSource.toLocaleDateString('en-GB', {
 //     day: '2-digit',
 //     month: 'short',
 //     year: 'numeric',
+//     timeZone: 'Asia/Kolkata',
 //   });
  
 //   // FIX (per client report 2026-08-09): this used to be the raw
@@ -258,7 +267,7 @@
 //   // that was pasted into the config field, regardless of which of the three
 //   // sources above ends up being used.
 //   const resolvedWebsite =
-//     stripMarkdownLink(order.source_website ? String(order.source_website) : undefined) ||
+//     stripMarkdownLink(order.source_website ? String(order.source_website).replace('shop.ankshaastra.com', 'ankshaastra.in') : undefined) ||
 //     stripMarkdownLink(configExtras.website_url) ||
 //     siteUrl.replace(/^https?:\/\//, '');
  
@@ -343,7 +352,6 @@
  
 //   return { templateData, gst };
 // }
-
 
 
 
@@ -488,6 +496,12 @@ export function resolveCustomerBilling(order: OrderRow) {
   const customerGstin = pickString(snapshot, ['customerGstin', 'gstin', 'gstNumber']);
  
   const billingParts = [city, stateName, pincode ? `Pincode: ${pincode}` : undefined].filter(Boolean);
+  // Goods orders have a real postal address: keep it whole, not just city/state/PIN.
+  const isShop = String(order.source_website || '').startsWith('shop.');
+  const postal = (isShop ? metadata.billingAddress || shipAddr : undefined) as Record<string, unknown> | undefined;
+  const postalAddress = postal
+    ? ['line1', 'line2', 'city', 'state', 'pincode'].map((k) => pickString(postal, [k])).filter(Boolean).join(', ')
+    : '';
  
   const purchaserName =
     pickString(metadata, ['purchaserName']) ||
@@ -504,7 +518,7 @@ export function resolveCustomerBilling(order: OrderRow) {
     stateName,
     stateCode,
     pincode,
-    billingAddress: billingParts.join(', '),
+    billingAddress: postalAddress || billingParts.join(', '),
     placeOfSupply: formatPlaceOfSupply(stateCode),
     customerGstin,
   };
