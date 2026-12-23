@@ -43,7 +43,7 @@ export function normalizeProductKey(input: string): string {
     .trim();
 }
 
-type GroupLine = { name: string; quantity: number; amount: number; listAmount?: number; hsn: string; uom: string };
+type GroupLine = { name: string; title?: string; variantTitle?: string; quantity: number; amount: number; listAmount?: number; hsn: string; uom: string };
 type Group = {
   rate: number;
   lines: GroupLine[];
@@ -124,6 +124,8 @@ export async function handleLineItemOrder(
     const listAmount = Number(line.listAmount) > amount ? round2(Number(line.listAmount)) : undefined;
     g.lines.push({
       name: displayName,
+      title: title || undefined,
+      variantTitle: variant || undefined,
       quantity: Math.max(1, Number(line.quantity) || 1),
       amount,
       listAmount,
@@ -152,7 +154,7 @@ export async function handleLineItemOrder(
 
   // Unmatched lines: keep the order, skip the invoice, tell the caller.
   if (unmatched.length) {
-    const fallback = lineItems.map((l) => ({ name: String(l.name || l.title || ''), quantity: l.quantity || 1, amount: l.amount }));
+    const fallback = lineItems.map((l) => ({ name: String(l.name || l.title || ''), title: l.title, variantTitle: l.variantTitle, quantity: l.quantity || 1, amount: l.amount }));
     const cap = captureRes();
     await ingestOne(
       { ...req, method: 'POST', body: {
