@@ -831,6 +831,7 @@ import { downloadInvoicePdfBuffer, invoiceStoragePath, uploadInvoicePdf } from '
  
 import { wrapEmailLayout } from './templates/email-layout.js';
 import { buildInvoicePaymentEmailHtml } from './templates/invoice-email.js';
+import { displayWebsite } from './shop-item.js';
 import { buildOrderDetailsHtml, formatServiceDisplayName, getOrderFormRows } from './order-form-details.js';
 import { buildInvoiceEmailSubject } from './schedule-invoice.js';
 import { resolveGstConfigBillingTexts } from './gst-config-fields.js';
@@ -1422,9 +1423,9 @@ export async function deliverInvoice(invoiceId: string, opts?: { force?: boolean
   // hardcoded default) — same priority as build-invoice-template.js — and
   // pass it into every wrapEmailLayout() call below so the email footer
   // matches whichever of the three sites this order actually came from.
-  const emailFooterWebsite = cleanWebsiteText(
+    const emailFooterWebsite = displayWebsite(cleanWebsiteText(
     (invoice.source_website as string | undefined) || (order.source_website as string | undefined),
-  );
+  ));
  
   // FIX (2026-08-08): the per-site admin-email routing below used to only
   // exist in a large commented-out duplicate copy of this file (never
