@@ -509,7 +509,9 @@ function shortPdfUrl(path: string): string {
 
 export default function CSectionCalculatorModule() {
   const { toast } = useToast();
-  const draft = useMemo(loadDraft, []);
+  // the page opens blank; the last filled form is offered as a button
+  const last = useMemo(loadDraft, []);
+  const draft: Record<string, any> = useMemo(() => ({}), []);
   const [mother, setMother] = useState(draft.mother ?? "");
   const [father, setFather] = useState(draft.father ?? "");
   const [motherDob, setMotherDob] = useState(draft.motherDob ?? "");
@@ -538,7 +540,7 @@ export default function CSectionCalculatorModule() {
   // keep the form across page refreshes (this browser only)
   useEffect(() => {
     try {
-      localStorage.setItem(DRAFT_KEY, JSON.stringify({ mother, father, motherDob, fatherDob, hospital, phone, start, end, placeText, place, gandMool, caseId }));
+      if (mother || father || phone) localStorage.setItem(DRAFT_KEY, JSON.stringify({ mother, father, motherDob, fatherDob, hospital, phone, start, end, placeText, place, gandMool, caseId }));
     } catch { /* storage not available: form simply won't be remembered */ }
   }, [mother, father, motherDob, fatherDob, hospital, phone, start, end, placeText, place, gandMool, caseId]);
 
@@ -787,6 +789,11 @@ export default function CSectionCalculatorModule() {
             Calculate top 3 dates
           </Button>
           <Button variant="outline" onClick={clearForm} disabled={busy}>Clear form</Button>
+          {!mother && !father && !phone && last.mother && (
+            <Button variant="ghost" onClick={() => openCase({ id: last.caseId ?? null, phone: last.phone, data: last } as unknown as CsCaseRow)}>
+              Open last report ({last.mother})
+            </Button>
+          )}
           {error && <p className="flex items-center gap-1 text-sm text-red-700"><TriangleAlert className="h-4 w-4" />{error}</p>}
         </div>
       </AdminPage>
