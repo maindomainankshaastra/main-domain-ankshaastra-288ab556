@@ -129,41 +129,41 @@ export function shortReportLink(reportId: string): string {
 /** Step 6 WhatsApp text (goes with the report card image). `link` is the short report link. */
 export function reportMessage(_tier: PackageTier, _name: string, link: string): string {
   return [
-    "🙏 Namaste,",
+    "🙏 *Namaste,*",
     "",
     "Please download your report using the link below:",
     "",
     `🔗 ${link}`,
     "",
-    "📌 Important: This download link will remain valid for 5 days only. Kindly ensure that you download and save your report within this period.",
+    "📌 *Important:* This download link will remain valid for *5 days only*. Kindly ensure that you download and save your report within this period.",
     "",
-    "Please ensure that the recommended name spelling is used exactly as mentioned in the report for optimal energetic alignment and long-term benefits.",
+    "Please ensure that the *recommended name spelling* is used exactly as mentioned in the report for optimal energetic alignment and long-term benefits.",
     "",
     "💬 Should you have any questions, require clarification, or need further guidance, I am always here to assist you.",
     "",
     "Warm Regards,",
-    "Himansshu Agarwal",
-    "Ankshaastra – Empower Your Name",
+    "*Himansshu Agarwal*",
+    "*Ankshaastra – Empower Your Name*",
   ].join("\n");
 }
 
 export function nameCheckMessage(link: string): string {
   return [
-    "🙏 Namaste,",
+    "🙏 *Namaste,*",
     "",
-    "Your Name Check Report is ready!",
+    "Your *Name Check Report* is ready!",
     "",
     "Please download your report using the link below:",
     "",
     `🔗 ${link}`,
     "",
-    "📌 Important: This download link will remain valid for 5 days only. Kindly ensure that you download and save your report within this period.",
+    "📌 *Important:* This download link will remain valid for *5 days only*. Kindly ensure that you download and save your report within this period.",
     "",
     "💬 Should you have any questions or require any clarification regarding the findings mentioned in your report, please feel free to reach out. I will be happy to assist you.",
     "",
     "Warm Regards,",
-    "Himansshu Agarwal",
-    "Ankshaastra – Empower Your Name",
+    "*Himansshu Agarwal*",
+    "*Ankshaastra – Empower Your Name*",
   ].join("\n");
 }
 
