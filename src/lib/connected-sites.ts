@@ -23,7 +23,7 @@ export const CONNECTED_SITE_OPTIONS = [
   { value: "ankshaastra.com", label: "ankshaastra.com" },
   { value: "empower.ankshaastra.com", label: "empower.ankshaastra.com" },
   { value: "miraclebaby.ankshaastra.com", label: "miraclebaby.ankshaastra.com" },
-    { value: "shop.ankshaastra.com", label: "shop.ankshaastra.com" },
+        { value: "shop.ankshaastra.com", label: "ankshaastra.in" },
   
 ] as const;
 
@@ -36,3 +36,7 @@ export const HUB_API_BASE =
   typeof window !== "undefined" && window.location.hostname === "localhost"
     ? `${window.location.origin}/api`
     : "https://ankshaastra.com/api";
+
+
+export const siteLabel = (site?: string | null) =>
+  (site || "ankshaastra.com").replace(SHOP_SOURCE, "ankshaastra.in");
