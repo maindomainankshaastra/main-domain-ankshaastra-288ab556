@@ -1,5 +1,4 @@
 
-
 // const SKIP_KEYS = new Set([
 //   'userId',
 //   'user_id',
@@ -364,10 +363,12 @@
 //     field("Is the middle name father's / husband's name?", s.person1MiddleNameType, 'person1MiddleNameType'),
 //     field('Date of Birth', s.person1Dob, 'person1Dob'),
 //     field('Gender', s.person1Gender, 'person1Gender'),
-//     section('Contact Details'),
-//     field('WhatsApp Number', s.mobile, 'mobile'),
-//     field('Email ID', s.email, 'email'),
-//     field('City of Birth', s.city, 'city'),
+//     // FIX (client request 2026-10-20): Email/Mobile already appear in the
+//     // "Customer Contact" block above, so they're no longer repeated here.
+//     // City moved here from "Customer Contact" and the heading is now
+//     // "Location Details".
+//     section('Location Details'),
+//     field('City', s.city, 'city'),
 //     field('State/Province', s.state ?? s.customerState, 'state'),
 //     field('PIN Code', s.pinCode ?? s.pincode, 'pinCode'),
 //     field("Parents Profession", s.parentsProfession ?? s.parentProfession, 'parentsProfession'),
@@ -387,10 +388,12 @@
 //     field("Is the middle name father's / husband's name?", s.person2MiddleNameType, 'person2MiddleNameType'),
 //     field('Date of Birth', s.person2Dob, 'person2Dob'),
 //     field('Gender', s.person2Gender, 'person2Gender'),
-//     section('Contact Details'),
-//     field('WhatsApp Number', s.mobile, 'mobile'),
-//     field('Email ID', s.email, 'email'),
-//     field('City of Birth', s.city, 'city'),
+//     // FIX (client request 2026-10-20): Email/Mobile already appear in the
+//     // "Customer Contact" block above, so they're no longer repeated here.
+//     // City moved here from "Customer Contact" and the heading is now
+//     // "Location Details".
+//     section('Location Details'),
+//     field('City', s.city, 'city'),
 //     field('State/Province', s.state ?? s.customerState, 'state'),
 //     field('PIN Code', s.pinCode ?? s.pincode, 'pinCode'),
 //     field("Parents Profession", s.parentsProfession ?? s.parentProfession, 'parentsProfession'),
@@ -425,16 +428,53 @@
 //     field("Is the middle name father's / husband's name?", s.person3MiddleNameType, 'person3MiddleNameType'),
 //     field('Date of Birth', s.person3Dob, 'person3Dob'),
 //     field('Gender', s.person3Gender, 'person3Gender'),
-//     section('Contact Details'),
-//     field('WhatsApp Number', s.mobile, 'mobile'),
-//     field('Email ID', s.email, 'email'),
-//     field('City of Birth', s.city, 'city'),
+//     // FIX (client request 2026-10-20): Email/Mobile already appear in the
+//     // "Customer Contact" block above, so they're no longer repeated here.
+//     // City moved here from "Customer Contact" and the heading is now
+//     // "Location Details".
+//     section('Location Details'),
+//     field('City', s.city, 'city'),
 //     field('State/Province', s.state ?? s.customerState, 'state'),
 //     field('PIN Code', s.pinCode ?? s.pincode, 'pinCode'),
 //     field("Parents Profession", s.parentsProfession ?? s.parentProfession, 'parentsProfession'),
 //   ],
 // };
 
+
+// // FIX (client request 2026-10-20): Empower's current Name Check package
+// // (packageType "name-check") had no template, so it was being caught by the
+// // baby-report shape check below (it also saves fatherFullName) and printed
+// // "Baby Name Details" with empty Child's DOB / Time of Birth rows. It now
+// // has its own template showing the fields the Name Check form really saves.
+// // Person 2 / Person 3 only appear when that person was actually filled in.
+// function nameCheckPersonRows(n: 1 | 2 | 3, s: Record<string, unknown>): FormRow[] {
+//   const k = (suffix: string) => `person${n}${suffix}`;
+//   return [
+//     section(`Person ${n} Details`),
+//     field('First Name', s[k('FirstName')], k('FirstName')),
+//     field('Middle Name', s[k('MiddleName')], k('MiddleName')),
+//     field('Last Name', s[k('SurName')], k('SurName')),
+//     field("Is the middle name father's / husband's name?", s[k('MiddleNameType')], k('MiddleNameType')),
+//     field('Date of Birth', s[k('Dob')], k('Dob')),
+//     field('Gender', s[k('Gender')], k('Gender')),
+//   ];
+// }
+
+// function nameCheckTemplate(s: Record<string, unknown>): FormRow[] {
+//   return [
+//     ...nameCheckPersonRows(1, s),
+//     ...(s.person2FirstName ? nameCheckPersonRows(2, s) : []),
+//     ...(s.person3FirstName ? nameCheckPersonRows(3, s) : []),
+//     field("Father's Full Name", s.fatherFullName, 'fatherFullName'),
+//     section('Location Details'),
+//     field('City', s.city, 'city'),
+//     field('State/Province', s.state ?? s.customerState, 'state'),
+//     field('PIN Code', s.pinCode ?? s.pincode, 'pinCode'),
+//     field('Parents Profession', s.parentsProfession ?? s.parentProfession, 'parentsProfession'),
+//   ];
+// }
+// SERVICE_TEMPLATES['empower.ankshaastra.com::name-check'] = nameCheckTemplate;
+// SERVICE_TEMPLATES['empower.ankshaastra.com::Name Check'] = nameCheckTemplate;
 
 // // Covers both "Perfect Baby Name Report" and "Complete Baby Name
 // // Blueprint" — both save an identical field set; the add-ons each package
@@ -470,16 +510,18 @@
 //     field('Name Options / Specific Letter', parsed.specificLetter),
 //     field('Additional Notes', parsed.notes),
 //     field('Add-on(s)', parsed.addons),
-//     section('Contact Details'),
-//     field('WhatsApp Number', s.mobile, 'mobile'),
-//     field('Email ID', s.email, 'email'),
+//     // FIX (client request 2026-10-20): Email/Mobile removed (already in the
+//     // "Customer Contact" block above); heading renamed to "Location Details".
+//     section('Location Details'),
 //     // FIX (2026-08-09): confirmed against ankshaastra-empower's own
 //     // OrderFormSection.tsx — the Baby Name Report form's submit payload has
 //     // NO "city" key at all; its "City of Birth" field is saved under
 //     // "placeOfBirth" instead (unlike the Name Check form, which really
 //     // does use "city"). This was reading the wrong key, so "City of Birth"
 //     // was rendering blank ("-") on every Baby Name Report invoice/email.
-//     field('City of Birth', s.placeOfBirth, 'placeOfBirth'),
+//     // Name Check (packageType "name-check") saves "city"; the baby-report
+//     // packages save "placeOfBirth" instead — show whichever one exists.
+//     s.city ? field('City', s.city, 'city') : field('City of Birth', s.placeOfBirth, 'placeOfBirth'),
 //     field('State/Province', s.state ?? s.customerState, 'state'),
 //     field('PIN Code', s.pinCode ?? s.pincode, 'pinCode'),
 //     field("Parents Profession", s.parentsProfession ?? s.parentProfession, 'parentsProfession'),
@@ -728,11 +770,41 @@
 // // name, and Ankshaastra/Miracle Baby's own already-readable service_title
 // // values) is left exactly as order.service_title already has it, per
 // // client's explicit choice (2026-08-08).
+// // FIX (client request 2026-10-20): Empower's newer checkout saves the raw
+// // package slug (e.g. "name-check") as order.service_title, which then printed
+// // as-is in the invoice PDF and the confirmation email. Known slugs map to
+// // their proper names; any other kebab-case slug is Title-Cased as a safety
+// // net. Titles that are already readable ("Complete Package", "1:1 Audio
+// // Call", ...) contain spaces/capitals and are returned untouched.
+// const EMPOWER_PACKAGE_DISPLAY_NAMES: Record<string, string> = {
+//   'name-check': 'Name Check',
+//   namecheck: 'Name Check',
+//   'perfect-baby-name-report': 'Perfect Baby Name Report',
+//   'complete-baby-name-blueprint': 'Complete Baby Name Blueprint',
+// };
+
+// function prettifyServiceSlug(title: string): string {
+//   const key = title.trim().toLowerCase();
+//   if (EMPOWER_PACKAGE_DISPLAY_NAMES[key]) return EMPOWER_PACKAGE_DISPLAY_NAMES[key];
+//   if (/^[a-z0-9]+(?:-[a-z0-9]+)+$/.test(title.trim())) {
+//     return title
+//       .trim()
+//       .split('-')
+//       .map((w) => w.charAt(0).toUpperCase() + w.slice(1))
+//       .join(' ');
+//   }
+//   return title;
+// }
+
 // export function formatServiceDisplayName(order: Record<string, unknown>): string {
-//   const rawTitle = String(order.service_title || 'Service');
+//   const rawTitle = prettifyServiceSlug(String(order.service_title || 'Service'));
 //   const metadata = (order.metadata as Record<string, unknown> | undefined) || {};
 //   const snapshot = (metadata.formSnapshot as Record<string, unknown> | undefined) || metadata;
 //   const packageType = String(snapshot.packageType || '');
+//   // Empower's current package slugs (name-check / perfect-baby-name-report /
+//   // complete-baby-name-blueprint) -> proper display names.
+//   const knownPackageName = EMPOWER_PACKAGE_DISPLAY_NAMES[packageType.trim().toLowerCase()];
+//   if (knownPackageName) return knownPackageName;
 //   const namecheckMatch = /^namecheck-(\d+)$/i.exec(packageType);
 //   if (namecheckMatch) return `Name Check - ${namecheckMatch[1]}`;
 //   // Empower's Baby Name Report packages (Perfect Baby Name Report /
@@ -867,13 +939,18 @@
 //   if (order.customer_name) contactRows.push(['Name', String(order.customer_name)]);
 //   if (order.customer_email) contactRows.push(['Email', String(order.customer_email)]);
 //   if (order.customer_phone) contactRows.push(['Mobile', String(order.customer_phone)]);
-//   const cityValue = formSnapshot.city || formSnapshot.currentCity || formSnapshot.officeCity;
-//   if (cityValue) contactRows.push(['City', String(cityValue)]);
-
 //   // ── Order Details (Form Filled) ──────────────────────────────────────────
 //   // (city/email/whatsapp already surfaced above are excluded inside
 //   // getOrderFormRows so nothing appears twice)
 //   const formRows = getOrderFormRows(order);
+
+//   // FIX (client request 2026-10-20): City used to print in "Customer
+//   // Contact" AND again inside the form section. When the service's form
+//   // template already shows a "City" row (Empower's Location Details), keep
+//   // only that one; otherwise (other sites/services) keep it here as before.
+//   const cityShownInForm = formRows.some((row) => row.kind === 'field' && row.label === 'City');
+//   const cityValue = formSnapshot.city || formSnapshot.currentCity || formSnapshot.officeCity;
+//   if (cityValue && !cityShownInForm) contactRows.push(['City', String(cityValue)]);
 
 //   if (!orderInfoRows.length && !contactRows.length && !formRows.length) return '';
 
@@ -885,6 +962,8 @@
 // }
 
 
+
+import { displayWebsite, splitShopItem } from './shop-item.js';
 
 const SKIP_KEYS = new Set([
   'userId',
@@ -1712,6 +1791,37 @@ export function formatServiceDisplayName(order: Record<string, unknown>): string
   return rawTitle;
 }
 
+function formatAddress(value: unknown): string {
+  const a = (value || {}) as Record<string, unknown>;
+  const text = (k: string) => String(a[k] ?? '').trim();
+  const tail = [text('city'), text('state')].filter(Boolean).join(', ') + (text('pincode') ? ` - ${text('pincode')}` : '');
+  return [text('name'), text('line1'), text('line2'), tail, text('phone')].filter(Boolean).join(', ');
+}
+
+/** Shopify goods orders: addresses and products instead of the raw internal metadata. */
+function shopOrderRows(order: Record<string, unknown>, metadata: Record<string, unknown>): FormRow[] {
+  const items = (Array.isArray(metadata.lineItems) ? metadata.lineItems : []) as Array<Record<string, unknown>>;
+  const rows: FormRow[] = [
+    section('Addresses'),
+    field('Billing Address', formatAddress(metadata.billingAddress || metadata.shippingAddress)),
+    field('Shipping Address', formatAddress(metadata.shippingAddress || metadata.billingAddress)),
+  ];
+  items.forEach((line, i) => {
+    const item = splitShopItem(line);
+    rows.push(section(items.length > 1 ? `Product ${i + 1}` : 'Product'), field('Painting Name', item.painting));
+    if (item.type) rows.push(field('Type', item.type));
+    if (item.size) rows.push(field('Size', item.size));
+    rows.push(field('Quantity', Number(line.quantity) || 1));
+  });
+  rows.push(section('Order'));
+  if (metadata.shopifyOrderName) rows.push(field('Shopify Order', metadata.shopifyOrderName));
+  rows.push(
+    field('Payment Mode', metadata.paymentMode === 'cod' ? 'COD' : 'Prepaid'),
+    field('Source Website', displayWebsite(order.source_website)),
+  );
+  return rows;
+}
+
 export function getOrderFormRows(order: Record<string, unknown>): FormRow[] {
   const metadata = (order.metadata as Record<string, unknown> | undefined) || {};
   const snapshotFromMeta = metadata.formSnapshot as Record<string, unknown> | undefined;
@@ -1729,6 +1839,7 @@ export function getOrderFormRows(order: Record<string, unknown>): FormRow[] {
   // key and instead relies on order.service_title (e.g. "Complete
   // Package") — so both are tried as lookup keys.
   const sourceWebsite = String(order.source_website || '');
+  if (sourceWebsite.startsWith('shop.')) return shopOrderRows(order, metadata);
   const packageType = String(formSnapshot.packageType || '');
   const serviceTitle = String(order.service_title || '');
   const templateFn =
@@ -1844,6 +1955,6 @@ export function buildOrderDetailsHtml(order: Record<string, unknown>): string {
   return `
     ${orderInfoRows.length ? sectionHeading('Order Information') + sectionTable(orderInfoRows.map(([label, value]) => ({ kind: 'field' as const, label, value }))) : ''}
     ${contactRows.length ? sectionHeading('Customer Contact') + sectionTable(contactRows.map(([label, value]) => ({ kind: 'field' as const, label, value }))) : ''}
-    ${formRows.length ? sectionHeading('Order Details (Form Filled)') + sectionTable(formRows) : ''}
+    ${formRows.length ? sectionHeading(String(order.source_website || '').startsWith('shop.') ? 'Order Details' : 'Order Details (Form Filled)') + sectionTable(formRows) : ''}
   `;
 }
