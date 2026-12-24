@@ -3336,7 +3336,13 @@ export default function InvoicesModule({ lockedSite, title }: { lockedSite?: str
                 ) : (
                   <ServiceSelect
                     value={createForm.serviceTitle}
-                    onChange={(t) => setCreateForm((f) => ({ ...f, serviceTitle: t, reportType: undefined }))}
+                    onChange={(s) => setCreateForm((f) => ({
+                      ...f,
+                      serviceTitle: s.title,
+                      reportType: s.reportType,
+                      sourceWebsite: s.site ?? f.sourceWebsite,
+                      price: s.site ? String(s.price ?? "") : f.price,
+                    }))}
                   />
                 )}
               </div>
