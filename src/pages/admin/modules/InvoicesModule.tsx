@@ -1,6 +1,4 @@
 
-
-
 import { siteLabel } from "@/lib/connected-sites"; 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
@@ -1444,6 +1442,45 @@ export default function InvoicesModule({ lockedSite, title }: { lockedSite?: str
 
           {createStep === "form" ? (
             <div className="space-y-4 py-1">
+                           <div className="space-y-1.5">
+                <Label htmlFor="inv-service">{isShopCreate ? "Product" : "Service"}</Label>
+
+                              
+                {isShopCreate ? (
+                  <Select
+                    value={catalogProducts.find((p) => p.title === createForm.serviceTitle)?.id || ""}
+                    onValueChange={pickCatalogProduct}
+                  >
+                    <SelectTrigger id="inv-service">
+                      <SelectValue placeholder={catalogLoading ? "Loading products…" : "Select product"} />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {catalogProducts.map((p) => (
+                        <SelectItem key={p.id} value={p.id}>
+                          {p.title} — GST {Number(p.gst_rate)}%
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                ) : (
+                  <Input
+                    id="inv-service"
+                    value={createForm.serviceTitle}
+onChange={(e) => updateCreateForm("serviceTitle", titleCase(e.target.value))}
+                    placeholder="e.g. Astrology Consultation"
+                  />
+                )}
+              </div>
+                            {!isShopCreate && (
+                <ManualOrderDetails
+                  type={createForm.reportType ?? reportTypeFor(createForm.serviceTitle)}
+                  onType={(t) => setCreateForm((f) => ({ ...f, reportType: t }))}
+                  values={createForm.details ?? {}}
+                  onChange={(details) => setCreateForm((f) => ({ ...f, details }))}
+                                    billing={{ name: createForm.customerName, city: createForm.customerCity, state: createForm.customerState, pincode: createForm.customerPincode }}
+                  onBilling={(field, v) => updateCreateForm(field === "name" ? "customerName" : "customerCity", v)}
+                />
+              )}
               <div className="grid grid-cols-2 gap-3">
                 <div className="space-y-1.5">
                   <Label htmlFor="inv-customer-name">Customer Name</Label>
@@ -1580,45 +1617,7 @@ export default function InvoicesModule({ lockedSite, title }: { lockedSite?: str
                 </div>
               )}
 
-                            <div className="space-y-1.5">
-                <Label htmlFor="inv-service">{isShopCreate ? "Product" : "Service"}</Label>
-
-                              
-                {isShopCreate ? (
-                  <Select
-                    value={catalogProducts.find((p) => p.title === createForm.serviceTitle)?.id || ""}
-                    onValueChange={pickCatalogProduct}
-                  >
-                    <SelectTrigger id="inv-service">
-                      <SelectValue placeholder={catalogLoading ? "Loading products…" : "Select product"} />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {catalogProducts.map((p) => (
-                        <SelectItem key={p.id} value={p.id}>
-                          {p.title} — GST {Number(p.gst_rate)}%
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                ) : (
-                  <Input
-                    id="inv-service"
-                    value={createForm.serviceTitle}
-                    onChange={(e) => updateCreateForm("serviceTitle", e.target.value)}
-                    placeholder="e.g. Astrology Consultation"
-                  />
-                )}
-              </div>
-                            {!isShopCreate && (
-                <ManualOrderDetails
-                  type={createForm.reportType ?? reportTypeFor(createForm.serviceTitle)}
-                  onType={(t) => setCreateForm((f) => ({ ...f, reportType: t }))}
-                  values={createForm.details ?? {}}
-                  onChange={(details) => setCreateForm((f) => ({ ...f, details }))}
-                                    billing={{ name: createForm.customerName, city: createForm.customerCity, state: createForm.customerState, pincode: createForm.customerPincode }}
-                  onBilling={(field, v) => updateCreateForm(field === "name" ? "customerName" : "customerCity", v)}
-                />
-              )}
+               
 
               <div className="grid grid-cols-2 gap-3">
                 <div className="space-y-1.5">
