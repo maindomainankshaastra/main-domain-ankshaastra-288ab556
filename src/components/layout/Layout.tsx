@@ -14,15 +14,17 @@ interface LayoutProps {
   minimal?: boolean;
   /** When true, hides the floating WhatsApp button (without hiding nav/footer). */
   hideWhatsApp?: boolean;
+  /** A focused page may supply its own branded header without changing other flows. */
+  minimalHeader?: ReactNode;
 }
 
-const Layout = ({ children, minimal = false, hideWhatsApp = false }: LayoutProps) => {
+const Layout = ({ children, minimal = false, hideWhatsApp = false, minimalHeader }: LayoutProps) => {
   const navigate = useNavigate();
   const showWhatsApp = !minimal && !hideWhatsApp;
   return (
     <div className="min-h-screen flex flex-col bg-background">
       {!minimal && <Navbar />}
-      {minimal && (
+      {minimal && (minimalHeader ?? (
         <header className="sticky top-0 z-40 bg-background/95 backdrop-blur border-b border-border/60">
           <div className="max-w-6xl mx-auto px-4 h-14 flex items-center justify-between">
             <button
@@ -46,7 +48,7 @@ const Layout = ({ children, minimal = false, hideWhatsApp = false }: LayoutProps
             </Link>
           </div>
         </header>
-      )}
+      ))}
       <main className={`flex-1 ${minimal ? "" : "pt-16 lg:pt-[4.25rem]"}`}>
         <PageTransition>{children}</PageTransition>
       </main>

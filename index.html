@@ -10,11 +10,21 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link rel="dns-prefetch" href="https://checkout.razorpay.com" />
     <meta name="format-detection" content="telephone=no" />
-    <!-- Meta Pixel: loads immediately (async) so fbq always exists and events are never dropped.
-         NOTE: make sure no second Meta Pixel tag exists inside GTM-T7BNGN73, or PageView will double count. -->
+    <!-- Only the owner's pixel may initialise, including tags injected by GTM. -->
     <script>
       !function (f, b, e, v, n, t, s) {
-        if (f.fbq) return; n = f.fbq = function () { n.callMethod ? n.callMethod.apply(n, arguments) : n.queue.push(arguments) };
+        if (f.fbq) return;
+        var pageViewSent = false;
+        n = f.fbq = function () {
+          if (arguments[0] === 'init' && String(arguments[1]) !== '1746233187117539') return;
+          if ((arguments[0] === 'track' && arguments[1] === 'PageView') ||
+              (arguments[0] === 'trackSingle' && arguments[2] === 'PageView')) {
+            if (pageViewSent) return;
+            pageViewSent = true;
+          }
+          if ((arguments[0] === 'trackSingle' || arguments[0] === 'trackSingleCustom') && String(arguments[1]) !== '1746233187117539') return;
+          n.callMethod ? n.callMethod.apply(n, arguments) : n.queue.push(arguments);
+        };
         if (!f._fbq) f._fbq = n; n.push = n; n.loaded = !0; n.version = '2.0'; n.queue = [];
         t = b.createElement(e); t.async = !0; t.src = v; s = b.getElementsByTagName(e)[0]; s.parentNode.insertBefore(t, s)
       }(window, document, 'script', 'https://connect.facebook.net/en_US/fbevents.js');

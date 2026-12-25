@@ -1,4 +1,5 @@
 import { Suspense, lazy, useState } from "react";
+import { Link, useSearchParams } from "react-router-dom";
 import { Plus, Minus, ArrowRight, Globe2, Mail, Star, ShieldCheck } from "lucide-react";
 import Layout from "@/components/layout/Layout";
 import SEOHead from "@/components/SEOHead";
@@ -14,8 +15,8 @@ import NameReportChallenge from "@/components/services/NameReportChallenge";
 const PaymentPage = lazy(() => import("@/pages/Payment"));
 import { nameCorrectionPackages } from "@/data/serviceCatalog";
 import { nameReportOffers } from "@/data/nameReportOffers";
-import { formatINR } from "@/config/pricing";
-import heroCover from "@/assets/complete-name-package.webp";
+import { formatReportCurrency, reportCurrencies, reportExchangeDate } from "@/lib/report-currency";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 
 const faqs = [
   { q: "I live outside India. Can I order this report?", a: "Yes. The report is prepared remotely and delivered by email, so you can order from anywhere in the world. Prices are shown in Indian Rupees (INR)." },
@@ -32,6 +33,10 @@ const scrollToPackages = () => {
 };
 
 export default function NameCorrection() {
+  const [searchParams, setSearchParams] = useSearchParams();
+  const currency = reportCurrencies.find(item => item.code === searchParams.get("currency"))?.code ?? "INR";
+  const formatPrice = (amount: number) => formatReportCurrency(amount, currency);
+  const currencyNote = currency === "INR" ? "Secure payment in INR · 100% confidential" : `Approximate ${currency} prices · Payment in INR`;
   const [openFaq, setOpenFaq] = useState<number | null>(0);
   const [selected, setSelected] = useState(0);
   const nameCheckPrice = nameCorrectionPackages.find(item => item.formType === "name-check")?.price ?? 0;
@@ -44,35 +49,44 @@ export default function NameCorrection() {
     });
   };
   return (
-    <Layout minimal>
+    <Layout minimal minimalHeader={<header className="name-ad-header sticky top-0 z-40 border-b backdrop-blur">
+      <div className="mx-auto flex h-20 max-w-6xl items-center justify-between gap-3 px-5 sm:px-8">
+        <Link to="/" aria-label="Ankshaastra home" className="name-ad-wordmark min-w-0">
+          <span className="block font-display text-lg tracking-[0.16em] sm:text-2xl">ANKSHAASTRA</span>
+          <span className="block text-[9px] tracking-[0.24em] sm:text-[10px]">PRIVATE NUMEROLOGY ADVISORY</span>
+        </Link>
+        <Select value={currency} onValueChange={value => setSearchParams(previous => { const next = new URLSearchParams(previous); next.set("currency", value); return next; }, { replace: true })}>
+          <SelectTrigger aria-label="Display currency" className="name-currency-trigger h-11 w-[140px] shrink-0 rounded-full sm:w-[172px]"><SelectValue /></SelectTrigger>
+          <SelectContent>{reportCurrencies.map(item => <SelectItem key={item.code} value={item.code}>{item.label}</SelectItem>)}</SelectContent>
+        </Select>
+      </div>
+    </header>}>
       <SEOHead title="Name Correction Report by Himansshu Agarwal Ji" description="Expert-led Name Check and Name Correction reports for Indians in India and abroad, personally prepared by Himansshu Agarwal Ji and delivered by email." canonical="/services/name-correction" jsonLd={{ "@context": "https://schema.org", "@type": "FAQPage", mainEntity: faqs.map(f => ({ "@type": "Question", name: f.q, acceptedAnswer: { "@type": "Answer", text: f.a } })) }} />
       <div className="name-ad-page pb-20 lg:pb-0 font-body">
         <section aria-labelledby="name-hero-heading" className="name-hero relative isolate overflow-hidden px-5 pb-10 pt-10 lg:pb-16 lg:pt-16">
-          <div className="mx-auto grid max-w-6xl items-center gap-8 lg:grid-cols-[1.15fr_0.85fr]">
+          <div className="mx-auto max-w-4xl text-center">
             <div>
-              <p className="inline-flex items-center gap-2 rounded-full border border-report-ink/15 bg-card/70 px-3 py-1 text-xs font-semibold text-report-ink"><Globe2 className="h-4 w-4 text-report-gold" />For Indians in India &amp; across the globe</p>
-              <h1 id="name-hero-heading" className="mt-5 font-display text-4xl font-bold leading-[1.1] text-report-ink sm:text-5xl lg:text-6xl">A Small Tweak In Your Name Can Change Your Life</h1>
-              <p className="mt-4 max-w-xl text-base leading-relaxed name-package-muted sm:text-lg">Expert-led name correction reports by celebrity astro-numerologist Himansshu Agarwal Ji — prepared manually and delivered to your inbox, wherever you live.</p>
-              <div className="mt-7 flex flex-col gap-3 sm:flex-row">
-                <Button onClick={scrollToPackages} className="h-14 rounded-lg bg-report-ink px-7 text-base text-report-ink-foreground hover:bg-report-ink/90">Get Name Check @ {formatINR(nameCheckPrice)} <ArrowRight /></Button>
-                <Button variant="outline" onClick={scrollToPackages} className="h-14 rounded-lg border-report-ink/30 bg-card/60 px-7 text-base text-report-ink hover:bg-card">View All Reports</Button>
+              <p className="name-ad-eyebrow inline-flex items-center justify-center gap-2 text-[10px] font-medium uppercase tracking-[0.2em] sm:text-xs"><Globe2 className="h-4 w-4 shrink-0" />Private advisory · India · US · UK · Canada · UAE</p>
+              <h1 id="name-hero-heading" className="mt-7 font-display text-[42px] font-medium leading-[1.08] text-report-ink sm:text-6xl lg:text-7xl">Precision Numerology for <span className="name-hero-emphasis">Your Name &amp; Life Path.</span></h1>
+              <p className="mx-auto mt-6 max-w-2xl text-base leading-relaxed name-package-muted sm:text-lg">A thoughtful, personal approach to your name. Expert-led reports by <strong className="font-medium text-report-ink">Himansshu Agarwal Ji</strong>, prepared manually and delivered to your inbox — wherever you call home.</p>
+              <div className="mx-auto mt-8 flex max-w-xl flex-col justify-center gap-3 sm:flex-row">
+                <Button onClick={scrollToPackages} className="h-14 rounded-full bg-report-ink px-7 text-base text-report-ink-foreground hover:bg-report-ink/90">Get Name Check @ {formatPrice(nameCheckPrice)} <ArrowRight /></Button>
+                <Button variant="outline" onClick={scrollToPackages} className="h-14 rounded-full border-report-ink/20 bg-card/60 px-7 text-base text-report-ink hover:bg-card">Explore All Reports</Button>
               </div>
-              <ul className="mt-7 grid grid-cols-3 gap-2 text-center sm:max-w-lg">
+              <ul className="name-hero-stats mx-auto mt-9 grid max-w-xl grid-cols-3 gap-2 text-center sm:gap-4">
                 <li className="rounded-lg border border-report-ink/10 bg-card/70 px-2 py-3"><p className="font-display text-xl font-bold text-report-ink">48k+</p><p className="text-[11px] name-package-muted">Global Consultations</p></li>
                 <li className="rounded-lg border border-report-ink/10 bg-card/70 px-2 py-3"><p className="flex items-center justify-center gap-1 font-display text-xl font-bold text-report-ink">4.9<Star className="h-4 w-4 fill-current text-report-gold" /></p><p className="text-[11px] name-package-muted">Average Rating</p></li>
                 <li className="rounded-lg border border-report-ink/10 bg-card/70 px-2 py-3"><p className="flex items-center justify-center font-display text-xl font-bold text-report-ink"><Mail className="h-5 w-5 text-report-gold" /></p><p className="text-[11px] name-package-muted">Email Delivery Worldwide</p></li>
               </ul>
-              <p className="mt-4 flex items-center gap-2 text-xs name-package-muted"><ShieldCheck className="h-4 w-4 text-report-saving" />Secure payment · Prices in INR · 100% confidential</p>
-            </div>
-            <div className="relative mx-auto w-full max-w-[280px] lg:max-w-[360px]">
-              <img src={heroCover} alt="Ankshaastra Complete Name Blueprint report cover by Himansshu Agarwal" width={1357} height={1920} loading="eager" fetchPriority="high" className="name-hero-cover w-full rounded-lg" />
+              <p className="mt-5 flex items-center justify-center gap-2 text-[11px] name-package-muted"><ShieldCheck className="h-4 w-4 text-report-gold" />{currencyNote}</p>
             </div>
           </div>
         </section>
         <NameReportMarquee />
         <NameReportTrust />
         <NameReportPhilosophy />
-        <NameReportPackages selected={selected} onSelect={setSelected} onBook={bookReport} />
+        <NameReportPackages selected={selected} onSelect={setSelected} onBook={bookReport} formatPrice={formatPrice} currency={currency} />
+        {currency !== "INR" && <p className="bg-background px-5 pb-6 text-center text-[11px] name-package-muted">Indicative rates dated {reportExchangeDate}. Final charge is in INR; your bank’s exchange rate and fees may differ.</p>}
         <NameReportTestimonials />
         <NameReportPodcasts />
         {selectedPackage && (
@@ -97,7 +111,7 @@ export default function NameCorrection() {
         </section>
       </div>
       <div className="fixed inset-x-0 bottom-0 z-40 border-t border-report-gold/30 bg-background/95 p-3 backdrop-blur lg:hidden">
-        <div className="mx-auto flex max-w-6xl items-center justify-between gap-3"><div className="min-w-0"><p className="truncate text-xs text-report-ink">{nameReportOffers[selected]?.title}</p><p className="font-display text-xl font-bold text-report-gold">{selectedPackage ? formatINR(selectedPackage.price) : ""}</p></div><div className="flex shrink-0 gap-2"><Button variant="outline" onClick={scrollToPackages} className="h-12 px-2 text-xs text-report-ink">View Packages</Button><Button onClick={() => bookReport(selected)} className="h-12 px-3 bg-report-gold text-report-gold-foreground hover:bg-report-gold/90">Buy Now <ArrowRight /></Button></div></div>
+        <div className="mx-auto flex max-w-6xl items-center justify-between gap-3"><div className="min-w-0"><p className="truncate text-xs text-report-ink">{nameReportOffers[selected]?.title}</p><p className="font-display text-xl font-bold text-report-gold">{selectedPackage ? formatPrice(selectedPackage.price) : ""}</p>{currency !== "INR" && <p className="text-[9px] text-muted-foreground">Approx. · Pay in INR</p>}</div><div className="flex shrink-0 gap-2"><Button variant="outline" onClick={scrollToPackages} className="h-12 rounded-full px-2 text-xs text-report-ink">View Packages</Button><Button onClick={() => bookReport(selected)} className="h-12 rounded-full px-3 bg-report-ink text-report-ink-foreground hover:bg-report-ink/90">Buy Now <ArrowRight /></Button></div></div>
       </div>
     </Layout>
   );

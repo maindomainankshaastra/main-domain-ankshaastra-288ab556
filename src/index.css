@@ -262,21 +262,43 @@
     .varshphal-hero-art { object-fit: contain; }
   }
   .name-ad-page, .report-mobile-sheet {
-    --background: 26 85% 91%;
+    --background: 45 28% 96%;
     --card: 0 0% 100%;
     --report-surface: 0 0% 100%;
-    --report-detail-surface: 30 25% 98%;
-    --report-gold: 22 75% 38%;
+    --report-detail-surface: 45 25% 97%;
+    --report-gold: 39 35% 38%;
     --report-gold-foreground: 0 0% 100%;
-    --report-ink: 24 60% 14%;
-    --report-muted: 24 25% 35%;
+    --report-ink: 40 8% 9%;
+    --report-muted: 40 5% 39%;
+    --foreground: 40 8% 9%;
+    --muted-foreground: 40 5% 39%;
+    --primary: 40 8% 9%;
+    --primary-foreground: 45 28% 96%;
     --philosophy-surface: 0 0% 9%;
     --philosophy-foreground: 45 20% 93%;
     --philosophy-muted: 45 8% 70%;
-    --border: 26 50% 74%;
+    --border: 42 16% 85%;
     --media-surface: 0 0% 100%;
-    --report-hero-base: 24 70% 72%;
-    --report-hero-glow: 30 85% 84%;
+    --report-hero-base: 45 28% 96%;
+    --report-hero-glow: 42 35% 94%;
+  }
+  .name-ad-header { background: hsl(45 28% 96% / .96); border-color: hsl(42 16% 85%); isolation: isolate; }
+  .name-ad-wordmark { color: hsl(40 8% 9%); }
+  .name-ad-wordmark > span:last-child { color: hsl(39 35% 38%); }
+  .name-currency-trigger { background: hsl(0 0% 100%); color: hsl(40 8% 9%); border-color: hsl(42 16% 85%); font-size: 12px; }
+  .name-ad-eyebrow { color: hsl(var(--report-gold)); line-height: 1.8; }
+  .name-hero-emphasis { display: block; }
+  .name-hero-stats > li { border-radius: 18px; background: hsl(var(--card) / .7); }
+  .name-ad-page .name-package-card { box-shadow: 0 6px 24px -18px hsl(var(--report-ink) / .12); }
+  .name-ad-page .name-report-trust article { border-radius: 22px; }
+  .name-ad-inclusions summary::-webkit-details-marker { display: none; }
+  .name-ad-inclusions[open] summary svg { transform: rotate(45deg); }
+  .name-ad-inclusions summary:focus-visible { outline: 2px solid hsl(var(--report-gold)); outline-offset: 4px; }
+  @media (max-width: 400px) {
+    .name-ad-wordmark > span:first-child { font-size: 15px; letter-spacing: .12em; }
+    .name-ad-wordmark > span:last-child { font-size: 7px; letter-spacing: .12em; }
+    .name-currency-trigger { width: 130px; }
+    .name-hero h1 { font-size: 38px; }
   }
   .name-ad-page .name-report-philosophy {
     --report-gold: 44 54% 62%;
