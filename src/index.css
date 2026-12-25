@@ -261,31 +261,35 @@
     .varshphal-hero .section-container { width: 100%; }
     .varshphal-hero-art { object-fit: contain; }
   }
-  .name-ad-page, .report-mobile-sheet {
-    --background: 45 28% 96%;
-    --card: 0 0% 100%;
-    --report-surface: 0 0% 100%;
-    --report-detail-surface: 45 25% 97%;
-    --report-gold: 39 35% 38%;
+  .name-ad-page, .name-ad-header, .report-mobile-sheet {
+    --background: 42 65% 96%;
+    --card: 42 70% 99%;
+    --report-surface: 42 70% 99%;
+    --report-detail-surface: 42 55% 94%;
+    --report-gold: 39 80% 32%;
     --report-gold-foreground: 0 0% 100%;
-    --report-ink: 40 8% 9%;
-    --report-muted: 40 5% 39%;
-    --foreground: 40 8% 9%;
-    --muted-foreground: 40 5% 39%;
-    --primary: 40 8% 9%;
-    --primary-foreground: 45 28% 96%;
+    --report-ink: 24 60% 14%;
+    --report-muted: 28 25% 35%;
+    --foreground: 24 60% 14%;
+    --muted-foreground: 28 25% 35%;
+    --muted: 42 50% 90%;
+    --primary: 39 80% 32%;
+    --primary-foreground: 42 70% 99%;
     --philosophy-surface: 0 0% 9%;
     --philosophy-foreground: 45 20% 93%;
     --philosophy-muted: 45 8% 70%;
-    --border: 42 16% 85%;
+    --border: 40 45% 78%;
     --media-surface: 0 0% 100%;
-    --report-hero-base: 45 28% 96%;
-    --report-hero-glow: 42 35% 94%;
+    --report-hero-base: 42 72% 78%;
+    --report-hero-glow: 43 85% 91%;
   }
-  .name-ad-header { background: hsl(45 28% 96% / .96); border-color: hsl(42 16% 85%); isolation: isolate; }
-  .name-ad-wordmark { color: hsl(40 8% 9%); }
-  .name-ad-wordmark > span:last-child { color: hsl(39 35% 38%); }
-  .name-currency-trigger { background: hsl(0 0% 100%); color: hsl(40 8% 9%); border-color: hsl(42 16% 85%); font-size: 12px; }
+  .name-ad-header { background: hsl(var(--background) / .96); border-color: hsl(var(--border)); isolation: isolate; }
+  .name-ad-wordmark { color: hsl(var(--report-ink)); }
+  .name-ad-wordmark > span:last-child { color: hsl(var(--report-gold)); }
+  .name-currency-trigger { background: hsl(var(--card)); color: hsl(var(--report-ink)); border-color: hsl(var(--border)); font-size: 12px; }
+  .name-concierge { background: hsl(var(--report-ink)); color: hsl(var(--report-ink-foreground)); }
+  .name-concierge:hover { background: hsl(var(--report-gold)); }
+  .name-ad-sticky { padding-bottom: max(12px, env(safe-area-inset-bottom)); }
   .name-ad-eyebrow { color: hsl(var(--report-gold)); line-height: 1.8; }
   .name-hero-emphasis { display: block; }
   .name-hero-stats > li { border-radius: 18px; background: hsl(var(--card) / .7); }
