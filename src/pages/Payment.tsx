@@ -1216,7 +1216,7 @@
 //     : isNameCheckPackage
 //       ? "Delivered via Email within 12–24 Hours."
 //       : isNameCorrectionReport
-//         ? (serviceLower.includes("blueprint") ? "Delivered on WhatsApp within 24–28 Hours." : "Delivered on WhatsApp within 24–48 Hours.")
+//         ? (serviceLower.includes("blueprint") ? "Delivered via Email within 24–28 Hours." : "Delivered via Email within 24–48 Hours.")
 //       : isExtendedReport
 //         ? "Delivered within 24-48 Hrs."
 //         : isVarshphal ? "Personalised PDF delivered via email · within 12–24 Hrs." : "Delivered within 12-24 Hrs.";
@@ -3153,7 +3153,7 @@
 //     : isNameCheckPackage
 //       ? "Delivered via Email within 12–24 Hours."
 //       : isNameCorrectionReport
-//         ? (serviceLower.includes("blueprint") ? "Delivered on WhatsApp within 24–28 Hours." : "Delivered on WhatsApp within 24–48 Hours.")
+//         ? (serviceLower.includes("blueprint") ? "Delivered via Email within 24–28 Hours." : "Delivered via Email within 24–48 Hours.")
 //       : isExtendedReport
 //         ? "Delivered within 24-48 Hrs."
 //         : isVarshphal ? "Personalised PDF delivered via email · within 12–24 Hrs." : "Delivered within 12-24 Hrs.";
@@ -5090,7 +5090,7 @@
 //     : isNameCheckPackage
 //       ? "Delivered via Email within 12–24 Hours."
 //       : isNameCorrectionReport
-//         ? (serviceLower.includes("blueprint") ? "Delivered on WhatsApp within 24–28 Hours." : "Delivered on WhatsApp within 24–48 Hours.")
+//         ? (serviceLower.includes("blueprint") ? "Delivered via Email within 24–28 Hours." : "Delivered via Email within 24–48 Hours.")
 //       : isExtendedReport
 //         ? "Delivered within 24-48 Hrs."
 //         : isVarshphal ? "Personalised PDF delivered via email · within 12–24 Hrs." : "Delivered within 12-24 Hrs.";
@@ -7027,7 +7027,7 @@
 //     : isNameCheckPackage
 //       ? "Delivered via Email within 12–24 Hours."
 //       : isNameCorrectionReport
-//         ? (serviceLower.includes("blueprint") ? "Delivered on WhatsApp within 24–28 Hours." : "Delivered on WhatsApp within 24–48 Hours.")
+//         ? (serviceLower.includes("blueprint") ? "Delivered via Email within 24–28 Hours." : "Delivered via Email within 24–48 Hours.")
 //       : isExtendedReport
 //         ? "Delivered within 24-48 Hrs."
 //         : isVarshphal ? "Personalised PDF delivered via email · within 12–24 Hrs." : "Delivered within 12-24 Hrs.";
@@ -8964,7 +8964,7 @@
 //     : isNameCheckPackage
 //       ? "Delivered via Email within 12–24 Hours."
 //       : isNameCorrectionReport
-//         ? (serviceLower.includes("blueprint") ? "Delivered on WhatsApp within 24–28 Hours." : "Delivered on WhatsApp within 24–48 Hours.")
+//         ? (serviceLower.includes("blueprint") ? "Delivered via Email within 24–28 Hours." : "Delivered via Email within 24–48 Hours.")
 //       : isExtendedReport
 //         ? "Delivered within 24-48 Hrs."
 //         : isVarshphal ? "Personalised PDF delivered via email · within 12–24 Hrs." : "Delivered within 12-24 Hrs.";
@@ -10901,7 +10901,7 @@
 //     : isNameCheckPackage
 //       ? "Delivered via Email within 12–24 Hours."
 //       : isNameCorrectionReport
-//         ? (serviceLower.includes("blueprint") ? "Delivered on WhatsApp within 24–28 Hours." : "Delivered on WhatsApp within 24–48 Hours.")
+//         ? (serviceLower.includes("blueprint") ? "Delivered via Email within 24–28 Hours." : "Delivered via Email within 24–48 Hours.")
 //       : isExtendedReport
 //         ? "Delivered within 24-48 Hrs."
 //         : isVarshphal ? "Personalised PDF delivered via email · within 12–24 Hrs." : "Delivered within 12-24 Hrs.";
@@ -12916,7 +12916,7 @@ const PaymentPage = ({ inline = false, reportService }: { inline?: boolean; repo
     : isNameCheckPackage
       ? "Delivered via Email within 12–24 Hours."
       : isNameCorrectionReport
-        ? (serviceLower.includes("blueprint") ? "Delivered on WhatsApp within 24–28 Hours." : "Delivered on WhatsApp within 24–48 Hours.")
+        ? (serviceLower.includes("blueprint") ? "Delivered via Email within 24–28 Hours." : "Delivered via Email within 24–48 Hours.")
       : isExtendedReport
         ? "Delivered within 24-48 Hrs."
         : isVarshphal ? "Personalised PDF delivered via email · within 12–24 Hrs." : "Delivered within 12-24 Hrs.";

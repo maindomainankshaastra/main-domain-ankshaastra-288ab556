@@ -275,6 +275,8 @@
     --philosophy-muted: 45 8% 70%;
     --border: 26 50% 74%;
     --media-surface: 0 0% 100%;
+    --report-hero-base: 24 70% 72%;
+    --report-hero-glow: 30 85% 84%;
   }
   .name-ad-page .name-report-philosophy {
     --report-gold: 44 54% 62%;
@@ -298,6 +300,8 @@
   }
   .report-sheet-scroll [role="radiogroup"] > div:has([data-state="checked"]) { background: hsl(var(--primary) / .12); border-color: hsl(var(--primary)); }
   @media (prefers-reduced-motion: reduce) { .report-mobile-sheet { animation: none; } }
+  .name-hero { background: radial-gradient(circle at 70% 40%, hsl(var(--report-hero-glow)), hsl(var(--report-hero-base)) 70%); }
+  .name-hero-cover { box-shadow: 0 30px 60px -25px hsl(var(--report-ink) / .55); }
   .name-package-card { background: hsl(var(--report-surface)); color: hsl(var(--report-ink)); }
   .name-package-card h3, .name-package-card h4 { letter-spacing: 0; }
   .name-package-muted { color: hsl(var(--report-muted)); }

@@ -1,5 +1,5 @@
 import { Suspense, lazy, useState } from "react";
-import { Plus, Minus, ArrowRight } from "lucide-react";
+import { Plus, Minus, ArrowRight, Globe2, Mail, Star, ShieldCheck } from "lucide-react";
 import Layout from "@/components/layout/Layout";
 import SEOHead from "@/components/SEOHead";
 import { Button } from "@/components/ui/button";
@@ -15,15 +15,16 @@ const PaymentPage = lazy(() => import("@/pages/Payment"));
 import { nameCorrectionPackages } from "@/data/serviceCatalog";
 import { nameReportOffers } from "@/data/nameReportOffers";
 import { formatINR } from "@/config/pricing";
-import heroDesktop from "@/assets/name-check-desktop-restored.webp";
-import heroMobile from "@/assets/name-check-mobile-restored.webp";
+import heroCover from "@/assets/complete-name-package.webp";
 
 const faqs = [
-  { q: "Will this change my name in official documents?", a: "No. The corrected name can be used in your signature, social media, business cards, and daily life. Legal documentation change is optional and entirely up to you." },
-  { q: "How is this different from a software-generated report?", a: "Every report is personally analyzed by Himansshu Agarwal Ji using Chaldean and Vedic numerology — not auto-generated PDFs." },
-  { q: "How long does delivery take?", a: "Name Check: 12–24 hours. Check your email / spam box after 6 hours. Name Correction: 24–48 hours. Complete Blueprint: 24–28 hours. Name Correction and Complete Blueprint reports are delivered on WhatsApp." },
-  { q: "What information do I need to provide?", a: "Your full name, date of birth, time and place of birth (if available)." },
-  { q: "Is a call consultation included?", a: "A call consultation is included in Name Correction and Complete Blueprint. It is not included in Name Check." },
+  { q: "I live outside India. Can I order this report?", a: "Yes. The report is prepared remotely and delivered by email, so you can order from anywhere in the world. Prices are shown in Indian Rupees (INR)." },
+  { q: "Do I need to change my name on my passport or official documents?", a: "No. The corrected spelling can be used in your signature, email, social media, business profiles and daily life. Changing it on your passport or other legal documents is optional and entirely your choice." },
+  { q: "How long does delivery take?", a: "Name Check: 12–24 hours. Name Correction: 24–48 hours. Complete Blueprint: 24–28 hours. Timelines are in Indian Standard Time (IST), and every report is delivered to your email." },
+  { q: "How does the video consultation work across time zones?", a: "For the Complete Blueprint + Video Consultation, the 20-minute live call with Himansshu Ji is scheduled at a mutually convenient time for your time zone." },
+  { q: "What information do I need to provide?", a: "Your full name as you use it, date of birth, place of birth, and time of birth where the form asks for it. Use the birth place and local birth time exactly as recorded, even if you now live abroad." },
+  { q: "How is this different from a software-generated report?", a: "Every report is personally analysed by Himansshu Agarwal Ji using Chaldean and Vedic numerology — not an auto-generated PDF." },
+  { q: "Can I get a refund?", a: "As each report is personalised and prepared manually, all purchases are non-refundable." },
 ];
 
 const scrollToPackages = () => {
@@ -33,6 +34,7 @@ const scrollToPackages = () => {
 export default function NameCorrection() {
   const [openFaq, setOpenFaq] = useState<number | null>(0);
   const [selected, setSelected] = useState(0);
+  const nameCheckPrice = nameCorrectionPackages.find(item => item.formType === "name-check")?.price ?? 0;
   const selectedPackage = nameCorrectionPackages.find(item => item.serviceTitle === nameReportOffers[selected]?.serviceTitle);
   const bookReport = (index: number) => {
     setSelected(index);
@@ -43,15 +45,29 @@ export default function NameCorrection() {
   };
   return (
     <Layout minimal>
-      <SEOHead title="Name Correction Report by Himansshu Agarwal Ji" description="Expert-led Name Check and Name Correction reports with personalised numerological analysis by Himansshu Agarwal Ji." canonical="/services/name-correction" jsonLd={{ "@context": "https://schema.org", "@type": "FAQPage", mainEntity: faqs.map(f => ({ "@type": "Question", name: f.q, acceptedAnswer: { "@type": "Answer", text: f.a } })) }} />
+      <SEOHead title="Name Correction Report by Himansshu Agarwal Ji" description="Expert-led Name Check and Name Correction reports for Indians in India and abroad, personally prepared by Himansshu Agarwal Ji and delivered by email." canonical="/services/name-correction" jsonLd={{ "@context": "https://schema.org", "@type": "FAQPage", mainEntity: faqs.map(f => ({ "@type": "Question", name: f.q, acceptedAnswer: { "@type": "Answer", text: f.a } })) }} />
       <div className="name-ad-page pb-20 lg:pb-0 font-body">
-        <section aria-label="Name Check report" className="relative overflow-hidden isolate">
-          <Button variant="ghost" onClick={scrollToPackages} aria-label="Get Name Check — scroll to package selection" className="block h-auto w-full cursor-pointer rounded-none border-0 bg-transparent p-0 hover:bg-transparent">
-            <picture className="block w-full">
-              <source media="(min-width: 768px)" srcSet={heroDesktop} />
-              <img src={heroMobile} alt="A Small Tweak In Your Name Can Change Your Life — Expert-Led Name Correction Report" className="block h-auto w-full" width={768} height={1661} loading="eager" fetchPriority="high" />
-            </picture>
-          </Button>
+        <section aria-labelledby="name-hero-heading" className="name-hero relative isolate overflow-hidden px-5 pb-10 pt-10 lg:pb-16 lg:pt-16">
+          <div className="mx-auto grid max-w-6xl items-center gap-8 lg:grid-cols-[1.15fr_0.85fr]">
+            <div>
+              <p className="inline-flex items-center gap-2 rounded-full border border-report-ink/15 bg-card/70 px-3 py-1 text-xs font-semibold text-report-ink"><Globe2 className="h-4 w-4 text-report-gold" />For Indians in India &amp; across the globe</p>
+              <h1 id="name-hero-heading" className="mt-5 font-display text-4xl font-bold leading-[1.1] text-report-ink sm:text-5xl lg:text-6xl">A Small Tweak In Your Name Can Change Your Life</h1>
+              <p className="mt-4 max-w-xl text-base leading-relaxed name-package-muted sm:text-lg">Expert-led name correction reports by celebrity astro-numerologist Himansshu Agarwal Ji — prepared manually and delivered to your inbox, wherever you live.</p>
+              <div className="mt-7 flex flex-col gap-3 sm:flex-row">
+                <Button onClick={scrollToPackages} className="h-14 rounded-lg bg-report-ink px-7 text-base text-report-ink-foreground hover:bg-report-ink/90">Get Name Check @ {formatINR(nameCheckPrice)} <ArrowRight /></Button>
+                <Button variant="outline" onClick={scrollToPackages} className="h-14 rounded-lg border-report-ink/30 bg-card/60 px-7 text-base text-report-ink hover:bg-card">View All Reports</Button>
+              </div>
+              <ul className="mt-7 grid grid-cols-3 gap-2 text-center sm:max-w-lg">
+                <li className="rounded-lg border border-report-ink/10 bg-card/70 px-2 py-3"><p className="font-display text-xl font-bold text-report-ink">48k+</p><p className="text-[11px] name-package-muted">Global Consultations</p></li>
+                <li className="rounded-lg border border-report-ink/10 bg-card/70 px-2 py-3"><p className="flex items-center justify-center gap-1 font-display text-xl font-bold text-report-ink">4.9<Star className="h-4 w-4 fill-current text-report-gold" /></p><p className="text-[11px] name-package-muted">Average Rating</p></li>
+                <li className="rounded-lg border border-report-ink/10 bg-card/70 px-2 py-3"><p className="flex items-center justify-center font-display text-xl font-bold text-report-ink"><Mail className="h-5 w-5 text-report-gold" /></p><p className="text-[11px] name-package-muted">Email Delivery Worldwide</p></li>
+              </ul>
+              <p className="mt-4 flex items-center gap-2 text-xs name-package-muted"><ShieldCheck className="h-4 w-4 text-report-saving" />Secure payment · Prices in INR · 100% confidential</p>
+            </div>
+            <div className="relative mx-auto w-full max-w-[280px] lg:max-w-[360px]">
+              <img src={heroCover} alt="Ankshaastra Complete Name Blueprint report cover by Himansshu Agarwal" width={1357} height={1920} loading="eager" fetchPriority="high" className="name-hero-cover w-full rounded-lg" />
+            </div>
+          </div>
         </section>
         <NameReportMarquee />
         <NameReportTrust />

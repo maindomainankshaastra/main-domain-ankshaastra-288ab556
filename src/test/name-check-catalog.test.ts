@@ -9,10 +9,10 @@ describe("single Name Check offer", () => {
   it("offers exactly one Name Check at the approved price", () => {
     const offers = nameCorrectionPackages.filter((pkg) => pkg.formType === "name-check");
     expect(offers).toHaveLength(1);
-    expect(offers[0]).toMatchObject({ name: "Name Check", price: 373, originalPrice: 1100 });
+    expect(offers[0]).toMatchObject({ name: "Name Check", price: 827, originalPrice: 1999 });
   });
   it("resolves the same checkout price and does not resolve retired packages", () => {
-    expect(resolveServiceDisplay("Name Check")?.price).toBe(373);
+    expect(resolveServiceDisplay("Name Check")?.price).toBe(827);
     expect(resolveServiceDisplay("Name Check 2")).toBeNull();
     expect(resolveServiceDisplay("Name Check 3")).toBeNull();
   });
@@ -24,7 +24,7 @@ describe("single Name Check offer", () => {
     expect(nameReportOffers.map(report => report.delivery)).toEqual(["12–24 Hours", "24–48 Hours", "24–28 Hours", "24 Hours + Live Session"]);
   });
   it("aligns the Blueprint price and rating", () => {
-    expect(nameCorrectionPackages.find(pkg => pkg.serviceTitle === "Name Correction + Complete Blueprint")).toMatchObject({ name: "Complete Blueprint", formType: "name-correction", price: 5957, originalPrice: 15051 });
+    expect(nameCorrectionPackages.find(pkg => pkg.serviceTitle === "Name Correction + Complete Blueprint")).toMatchObject({ name: "Complete Blueprint", formType: "name-correction", price: 11000, originalPrice: 29999 });
     expect(nameReportOffers[2]).toMatchObject({ title: "Complete Blueprint", rating: "5.0", sold: "9.8k sold" });
   });
   it("uses the approved ratings and sold counts for all four Name Report offers", () => {
@@ -35,8 +35,11 @@ describe("single Name Check offer", () => {
       ["Complete Blueprint + Video Consultation", "5.0", "10k sold"],
     ]);
   });
-  it("registers the video consultation package at ₹11,000 against ₹14,000", () => {
-    expect(nameCorrectionPackages.find(pkg => pkg.serviceTitle === "Complete Blueprint + Video Consultation")).toMatchObject({ name: "Complete Blueprint + Video Consultation", formType: "name-correction", price: 11000, originalPrice: 14000 });
+  it("registers the video consultation package at ₹21,000 against ₹35,000", () => {
+    expect(nameCorrectionPackages.find(pkg => pkg.serviceTitle === "Complete Blueprint + Video Consultation")).toMatchObject({ name: "Complete Blueprint + Video Consultation", formType: "name-correction", price: 21000, originalPrice: 35000 });
+  });
+  it("prices Name Correction at ₹5,957 for the international ad page", () => {
+    expect(nameCorrectionPackages.find(pkg => pkg.serviceTitle === "Name Correction")).toMatchObject({ price: 5957, originalPrice: 14999 });
   });
   it("treats all Blueprint title variants as a single-person report", () => {
     for (const title of ["Complete Blueprint", "Complete Name Blueprint", "Name Correction + Complete Blueprint"]) {
