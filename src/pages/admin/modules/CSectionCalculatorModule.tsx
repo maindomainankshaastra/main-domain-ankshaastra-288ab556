@@ -611,7 +611,7 @@ export default function CSectionCalculatorModule() {
       const { data: row } = await supabase.from("c_section_cases").select("customer_name, status").eq("id", caseId).maybeSingle();
       // a different name means another customer is being typed: leave the old case alone
       if (!row || row.customer_name !== mother) return;
-      await saveCsCase(supabase, caseId, { mother, father, motherDob, fatherDob, hospital, phone, start, end, placeText, place, gandMool }, row.status).catch(() => {});
+      await saveCsCase(supabase, caseId, { mother, father, motherDob, fatherDob, hospital, phone, start, end, placeText, place, gandMool }, row.status as CsStatus).catch(() => {});
     }, 1000);
     return () => clearTimeout(timer);
   }, [caseId, mother, father, motherDob, fatherDob, hospital, phone, start, end, placeText, place, gandMool]);

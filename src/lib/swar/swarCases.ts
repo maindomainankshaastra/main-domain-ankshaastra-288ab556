@@ -249,6 +249,12 @@ export interface CaseSnapshot {
   gender: string; surname: string; middle: string; middleNotFather: boolean; preference: string;
   pkg: { tier: "perfect" | "blueprint"; extraNames: boolean };
   starts: string; number: string;
+  /** Generated name suggestions saved with the case. */
+  names?: any[];
+  /** Names the expert ticked in the calculator. */
+  picked?: string[];
+  /** Raw text of the chosen names, one per line. */
+  chosenRaw?: string;
     /** Optional nick name the customer wants (Step 4); fills the report's Nick Name field. */
   nickName?: string;
   /** Total AI usage for the names of this case (every generate / replace adds to it). */

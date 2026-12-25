@@ -282,8 +282,8 @@ export default async function handler(req: Req, res: Res) {
           createdByAdmin: user.id,
           manualEntry: true,
                     // same place the website forms save to, so the report modules can read it
-          ...(body.reportType && body.details
-            ? { reportType: String(body.reportType), formSnapshot: body.details }
+          ...((body as { reportType?: unknown }).reportType && (body as { details?: unknown }).details
+            ? { reportType: String((body as { reportType?: unknown }).reportType), formSnapshot: (body as { details?: unknown }).details }
             : {}),
           currentCity: customerCity || null,
           customerState: customerState || null,
