@@ -1,8 +1,8 @@
 {
   "rewrites": [
     { "source": "/r/:id", "destination": "/api/index?route=r&id=:id" },
-    { "source": "/cs/:file", "destination": "https://iiihikzsewdyhgmpsyaj.supabase.co/storage/v1/object/public/c-section-reports/:file" },
-    { "source": "/sn/:file", "destination": "https://iiihikzsewdyhgmpsyaj.supabase.co/storage/v1/object/public/swar-name-reports/:file" },
+    { "source": "/cs/:file", "destination": "/api/index?route=r&bucket=c-section-reports&file=:file" },
+    { "source": "/sn/:file", "destination": "/api/index?route=r&bucket=swar-name-reports&file=:file" },
     { "source": "/api/(.*)", "destination": "/api/index?route=$1" },
     { "source": "/((?!api/).*)", "destination": "/index.html" }
   ],
