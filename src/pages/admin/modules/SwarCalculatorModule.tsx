@@ -1,11 +1,5 @@
 
 
-
-
-
-
-
-
 // import { useEffect, useMemo, useRef, useState } from "react";
 // import { Copy, Download, FileText, Image as ImageIcon, Loader2, MessageCircle, RefreshCw, Sparkles, TriangleAlert } from "lucide-react";
 // import { AdminPage } from "@/components/admin/AdminPage";
@@ -45,6 +39,14 @@
 //   stats: { rounds: number; rejected: number; inputTokens: number; outputTokens: number; costUsd: number; model: string };
 //   /** Server remark, e.g. "Only 9 names fit this number and these alphabets". */
 //   note?: string;
+// }
+
+// /** Hours from UTC in that zone on the birth date (so summer time is counted). */
+// function offsetHours(zone: string, date: string): string {
+//   const name = new Intl.DateTimeFormat("en-US", { timeZone: zone, timeZoneName: "longOffset" })
+//     .formatToParts(new Date(`${date || new Date().toISOString().slice(0, 10)}T12:00:00Z`)).find((p) => p.type === "timeZoneName")?.value ?? "";
+//   const m = /([+-])(\d\d):(\d\d)/.exec(name);
+//   return m ? String((m[1] === "-" ? -1 : 1) * (Number(m[2]) + Number(m[3]) / 60)) : "0";
 // }
 
 // export default function SwarCalculatorModule() {
@@ -650,7 +652,7 @@
 //         <div className="grid gap-4 md:grid-cols-5">
 //           <div><Label>Date of birth</Label><Input type="date" value={dob} onChange={(e) => setDob(e.target.value)} /></div>
 //           <div><Label>Time of birth</Label><Input type="time" value={time} onChange={(e) => setTime(e.target.value)} /></div>
-//           <div><Label>Place</Label><PlacePicker value={place} onChange={setPlace} placeholder="" indiaOnly={tz === "5.5"} onPick={(p) => { if (p.timezone === "Asia/Kolkata") setTz("5.5"); }} /></div>
+//           <div><Label>Place</Label><PlacePicker value={place} onChange={setPlace} placeholder="" onPick={(p) => { if (p.timezone) setTz(offsetHours(p.timezone, dob)); }} /></div>
 //           <div>
 //             <Label>Time zone</Label>
 //             <Select value={tz} onValueChange={setTz}>
@@ -661,6 +663,7 @@
 //                 <SelectItem value="4">UAE (UTC+4)</SelectItem>
 //                 <SelectItem value="-5">US East (UTC-5)</SelectItem>
 //                 <SelectItem value="-8">US West (UTC-8)</SelectItem>
+//                 {!["5.5", "0", "4", "-5", "-8"].includes(tz) && <SelectItem value={tz}>{`UTC${Number(tz) >= 0 ? "+" : ""}${tz}`}</SelectItem>}
 //               </SelectContent>
 //             </Select>
 //           </div>
@@ -997,7 +1000,7 @@
 //               A corrected spelling is offered for every name that is not “Yes”. It only repeats letters the name already has (one or two letters
 //               doubled). {targetNo ? <>It is aimed at first-name number <b>{targetNo}</b>{selectedRow ? <> (→ full {selectedRow.total})</> : null}, the combination selected in Step 3; press another combination there and this table changes. </> : null}
 //               You can type your own spelling in the box; the report uses what is shown here.
-//               Press “Option 1” or “Option 2” to choose the final names. Several names in one option are written as “Priyanka / Priiyanka / Sushmita Yadav”.
+//               Press “Option 1” or “Option 2” to choose the final names. Several names in one option are separated by “ / ”.
 //             </p>
 //           </div>
 //         )}
@@ -1390,14 +1393,14 @@ export default function SwarCalculatorModule() {
     const list = parseNames(chosenRaw);
     if (!dob) { toast({ title: "Enter date of birth in step 1", variant: "destructive" }); return; }
     if (!list.length) { toast({ title: "Enter the names the customer chose", variant: "destructive" }); return; }
-    setAnalysis(list.map((n) => summariseName(dob, n, surnameText, targetNo)));
+    setAnalysis(list.map((n) => summariseName(dob, n, surnameText, targetNo, true)));
     setCorrectionEdits({});
     void autoStatus("confirmation_received");
   };
   // When another 3 -> 1 / 5 -> 3 / 7 -> 5 button is pressed in Step 3, Step 5 is worked out again for that number.
   // Spellings typed by hand belonged to the old number, so they are cleared.
   useEffect(() => {
-    setAnalysis((prev) => (prev && dob ? prev.map((a) => summariseName(dob, a.name, surnameText, targetNo)) : prev));
+    setAnalysis((prev) => (prev && dob ? prev.map((a) => summariseName(dob, a.name, surnameText, targetNo, true)) : prev));
     setCorrectionEdits({});
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [number]);
@@ -1493,7 +1496,7 @@ export default function SwarCalculatorModule() {
       openCase(data as SwarCaseRow);
       const d = (data.data ?? {}) as Partial<CaseSnapshot>;
       const list = parseNames(d.chosenRaw ?? "");
-      if (d.dob && list.length) setAnalysis(list.map((n) => summariseName(d.dob as string, n, d.surname ?? "", Number(d.number) || undefined)));
+      if (d.dob && list.length) setAnalysis(list.map((n) => summariseName(d.dob as string, n, d.surname ?? "", Number(d.number) || undefined, true)));
       setTimeout(() => window.scrollTo({ top: document.body.scrollHeight, behavior: "smooth" }), 500);
     })();
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -1632,7 +1635,7 @@ export default function SwarCalculatorModule() {
       const chosen = names.names.slice(0, slots); // the report always carries all of its name slots
       // The names, and every detail used to judge them, come from Step 4 and this case. If "Check names" was not
       // pressed yet, the names typed in Step 4 are analysed now, so the page is never left empty by mistake.
-      const source = analysis ?? (dob ? parseNames(chosenRaw).map((n) => summariseName(dob, n, surnameText, targetNo)) : []);
+      const source = analysis ?? (dob ? parseNames(chosenRaw).map((n) => summariseName(dob, n, surnameText, targetNo, true)) : []);
       const analysisRows: AnalysisRow[] = source.map((a) => ({
         name: capName(a.name),
         firstNo: a.error ? "-" : a.number,
@@ -2075,7 +2078,7 @@ export default function SwarCalculatorModule() {
             </div>
             <p className="text-xs text-muted-foreground">
               A corrected spelling is offered for every name that is not “Yes”. It only repeats letters the name already has (one or two letters
-              doubled). {targetNo ? <>It is aimed at first-name number <b>{targetNo}</b>{selectedRow ? <> (→ full {selectedRow.total})</> : null}, the combination selected in Step 3; press another combination there and this table changes. </> : null}
+              doubled). {targetNo ? <>Only names on first-name number <b>{targetNo}</b> can be “Yes”, and the correction is aimed at it{selectedRow ? <> (→ full {selectedRow.total})</> : null}, the combination selected in Step 3; press another combination there and this table changes. </> : null}
               You can type your own spelling in the box; the report uses what is shown here.
               Press “Option 1” or “Option 2” to choose the final names. Several names in one option are separated by “ / ”.
             </p>
