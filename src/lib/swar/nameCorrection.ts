@@ -1,3 +1,5 @@
+
+
 // /**
 //  * Step 5: for every name the customer chose, the numerologist needs
 //  *   - the name and its total,
@@ -65,17 +67,32 @@
 //   corrected: { name: string; total: number; number: number } | null;
 // }
 
-// export function summariseName(dob: string, name: string, surname = ""): NameSummary {
+// /**
+//  * `target` is the first-name number the operator picked in Step 3 (the 3 -> 1 / 5 -> 3 / 7 -> 5 buttons).
+//  * When it is given, the corrected spelling must land on that number, so the suggestion follows the button that is
+//  * pressed. A spelling the rule engine rates "good" is preferred; if no spelling on that number is "good" (for example
+//  * the neutral 7 -> 5 combination), the first "acceptable" one is used. Without a target the old behaviour stays: the
+//  * first spelling that is "good" on any number.
+//  */
+// export function summariseName(dob: string, name: string, surname = "", target?: number): NameSummary {
 //   const a = analyseName(dob, name, surname);
 //   if (a.error) return { name, total: a.total, number: a.number, grade: a.grade, ok: false, error: a.error, corrected: null };
 //   const ok = a.grade === "good";
 //   const base = { name, total: a.total, number: a.number, grade: a.grade, ok };
 //   if (ok) return { ...base, corrected: null };
+//   let fallback: { name: string; total: number; number: number } | null = null;
 //   for (const cand of correctionCandidates(name)) {
 //     const c = analyseName(dob, cand, surname);
-//     if (!c.error && c.grade === "good") return { ...base, corrected: { name: cand, total: c.total, number: c.number } };
+//     if (c.error) continue;
+//     if (!target) {
+//       if (c.grade === "good") return { ...base, corrected: { name: cand, total: c.total, number: c.number } };
+//       continue;
+//     }
+//     if (c.number !== target) continue;
+//     if (c.grade === "good") return { ...base, corrected: { name: cand, total: c.total, number: c.number } };
+//     if (c.grade === "ok" && !fallback) fallback = { name: cand, total: c.total, number: c.number };
 //   }
-//   return { ...base, corrected: null };
+//   return { ...base, corrected: fallback };
 // }
 
 
@@ -153,11 +170,13 @@ export interface NameSummary {
  * the neutral 7 -> 5 combination), the first "acceptable" one is used. Without a target the old behaviour stays: the
  * first spelling that is "good" on any number.
  */
-export function summariseName(dob: string, name: string, surname = "", target?: number): NameSummary {
+export function summariseName(dob: string, name: string, surname = "", target?: number, onlyTarget = false): NameSummary {
   const a = analyseName(dob, name, surname);
   if (a.error) return { name, total: a.total, number: a.number, grade: a.grade, ok: false, error: a.error, corrected: null };
-  const ok = a.grade === "good";
-  const base = { name, total: a.total, number: a.number, grade: a.grade, ok };
+  // onlyTarget (baby names): a name that is not on the number picked in Step 3 is never "Yes", whatever the engine says.
+  const grade: Grade = onlyTarget && target && a.number !== target ? "avoid" : a.grade;
+  const ok = grade === "good";
+  const base = { name, total: a.total, number: a.number, grade, ok };
   if (ok) return { ...base, corrected: null };
   let fallback: { name: string; total: number; number: number } | null = null;
   for (const cand of correctionCandidates(name)) {
