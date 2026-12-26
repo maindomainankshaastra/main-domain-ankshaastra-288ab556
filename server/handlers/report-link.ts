@@ -1,45 +1,3 @@
-// import { getSupabaseAdmin } from "../lib/supabase-admin.js";
-
-// type Req = { method?: string; query?: Record<string, string | string[] | undefined> };
-// type Res = {
-//   setHeader?: (name: string, value: string) => void;
-//   status: (n: number) => { json: (o: unknown) => void; end: () => void; send?: (body: string) => void };
-//   redirect?: (status: number, url: string) => void;
-// };
-
-// const TABLES = ["perfect_baby_name_reports", "complete_baby_blueprint_reports", "name_correction_reports", "name_check_reports"] as const;
-
-// /**
-//  * GET /r/<report id>  (rewritten to /api/r?id=<report id> in vercel.json)
-//  * Short, public link for the customer's report PDF. It looks up the report and redirects to its current pdf_url, so
-//  * the WhatsApp message carries a short link instead of the long storage URL. A regenerated PDF is picked up
-//  * automatically because the redirect is read fresh each time.
-//  */
-// export default async function handler(req: Req, res: Res) {
-//   if (req.method !== "GET" && req.method !== "HEAD") return res.status(405).end();
-
-//   const raw = req.query?.id;
-//   const id = String(Array.isArray(raw) ? raw[0] : raw ?? "").trim();
-//   if (!/^[A-Za-z0-9-]{6,60}$/.test(id)) return res.status(400).json({ error: "Invalid report link" });
-
-//   try {
-//     const supabase = getSupabaseAdmin();
-//     for (const table of TABLES) {
-//       const { data } = await supabase.from(table).select("pdf_url").eq("report_id", id).maybeSingle();
-//       const url = (data as { pdf_url?: string | null } | null)?.pdf_url;
-//       if (url && /^https:\/\//i.test(url)) {
-//         res.setHeader?.("Cache-Control", "no-store");
-//         res.setHeader?.("Location", url);
-//         return res.status(302).end();
-//       }
-//     }
-//     return res.status(404).json({ error: "Report not found or not ready yet" });
-//   } catch (e: any) {
-//     return res.status(500).json({ error: e?.message ?? "Could not open the report" });
-//   }
-// }
-
-
 import { getSupabaseAdmin } from "../lib/supabase-admin.js";
 
 type Req = { method?: string; query?: Record<string, string | string[] | undefined> };
@@ -86,13 +44,11 @@ function page(title: string, body: string): string {
   body { margin: 0; min-height: 100vh; min-height: 100dvh; display: flex; align-items: center; justify-content: center;
     padding: 20px; background: #2b1a12; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
   .card { width: 100%; max-width: 360px; background: #fffaf2; color: #2b1a12; border-radius: 18px; padding: 28px 22px; text-align: center; }
-  .card img { width: 72px; height: 72px; object-fit: contain; }
+  .card img { display: block; width: 100%; height: auto; background: #2b1a12; border-radius: 12px; padding: 16px 20px; }
   h1 { font-size: 20px; margin: 14px 0 8px; }
   p { font-size: 14px; line-height: 1.5; margin: 0 0 16px; color: #6b5548; overflow-wrap: anywhere; }
   .btn { display: block; padding: 14px; border-radius: 12px; font-size: 16px; font-weight: 600; text-decoration: none; margin-top: 10px; }
   .main { background: #b4570f; color: #fff; }
-  .alt { border: 1px solid #b4570f; color: #b4570f; }
-  .hint { font-size: 12px; margin: 16px 0 0; }
 </style>
 </head>
 <body><main class="card"><img src="/logo.jpg" alt="Ankshaastra">${body}</main></body>
@@ -105,20 +61,14 @@ function sendPage(res: Res, status: number, html: string) {
   return res.status(status).send(html);
 }
 
-/** The popup the customer sees: the download starts by itself, the buttons are there if the phone blocks it. */
+/** The page the customer sees. The file downloads only when the button is tapped. */
 function sendDownloadPage(res: Res, pdfUrl: string, filename: string) {
   const save = escapeHtml(downloadUrl(pdfUrl, filename));
   return sendPage(res, 200, page("Download your report", `
 <h1>Your report is ready</h1>
 <p>${escapeHtml(filename)}</p>
 <a class="btn main" id="download" href="${save}">Download Report</a>
-<a class="btn alt" href="${escapeHtml(pdfUrl)}">View Report</a>
-<p class="hint">The download starts automatically. If it does not, tap <b>Download Report</b>.<br>
-iPhone: tap <b>Download</b> if asked. The file is saved in the <b>Files</b> app.<br>
-Android: the file is saved in <b>Downloads</b>.</p>
-<script>
-  setTimeout(function () { window.location.href = document.getElementById("download").href; }, 800);
-</script>`));
+`));
 }
 
 function sendMissingPage(res: Res, status: number) {
