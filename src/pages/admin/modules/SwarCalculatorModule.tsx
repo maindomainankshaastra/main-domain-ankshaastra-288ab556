@@ -2077,7 +2077,7 @@ export default function SwarCalculatorModule() {
               A corrected spelling is offered for every name that is not “Yes”. It only repeats letters the name already has (one or two letters
               doubled). {targetNo ? <>It is aimed at first-name number <b>{targetNo}</b>{selectedRow ? <> (→ full {selectedRow.total})</> : null}, the combination selected in Step 3; press another combination there and this table changes. </> : null}
               You can type your own spelling in the box; the report uses what is shown here.
-              Press “Option 1” or “Option 2” to choose the final names. Several names in one option are written as “Priyanka / Priiyanka / Sushmita Yadav”.
+              Press “Option 1” or “Option 2” to choose the final names. Several names in one option are separated by “ / ”.
             </p>
           </div>
         )}
