@@ -133,12 +133,12 @@ import { useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import logo from "@/assets/ankshaastra-logo-color-text-transparent-cropped.png";
 import SEOHead from "@/components/SEOHead";
-import { CheckCircle2, Mail } from "lucide-react";
+import { CheckCircle2, Mail, MessageCircle } from "lucide-react";
 import { business } from "@/config/business";
 import { trackPurchase } from "@/lib/metaPixel";
 import { formatINR } from "@/config/pricing";
 import { nameReportOffers } from "@/data/nameReportOffers";
-import { reportConfirmationPolicy, reportMailboxInstruction } from "@/data/reportConfirmation";
+import { reportConfirmationPolicy, getReportConfirmation, reportConfirmationWhatsAppUrl } from "@/data/reportConfirmation";
 import {
   clearPendingCheckout,
   consumePendingPaymentVerification,
@@ -157,6 +157,8 @@ const ThankYou = () => {
   const amount = Number(params.get("amount") || pendingVerification?.amount || 0);
   const paymentId = params.get("payment_id") || pendingVerification?.razorpay_payment_id || "";
   const invoiceFromUrl = params.get("invoice") || "";
+  const confirmation = getReportConfirmation(service);
+  const whatsappUrl = reportConfirmationWhatsAppUrl(serviceLabel, paymentId);
   const formData = pendingVerification?.formData;
   const name = params.get("name") || String(formData?.fullName || [formData?.firstName, formData?.lastName].filter(Boolean).join(" "));
   const email = params.get("email") || String(formData?.email || "");
@@ -190,6 +192,7 @@ const ThankYou = () => {
         if (result.invoice_number) {
           setInvoice(result.invoice_number);
         }
+        if (!result.error && confirmation.redirect) window.location.assign(whatsappUrl);
       } catch {
         // Payment was captured; invoice will arrive via email/webhook retry.
       }
@@ -198,13 +201,13 @@ const ThankYou = () => {
     return () => {
       cancelled = true;
     };
-  }, [pendingVerification]);
+  }, [pendingVerification, confirmation.redirect, whatsappUrl]);
 
   return (
     <div className="thank-you-page min-h-dvh">
       <SEOHead
         title="Thank You — Payment Successful | Ankshaastra"
-        description="Payment received. Your invoice, confirmation and personalised report will be sent by email."
+        description="Payment received. Your payment receipt and report delivery details."
         canonical="/thank-you"
       />
       <header className="flex h-14 items-center justify-center bg-background px-4">
@@ -229,14 +232,15 @@ const ThankYou = () => {
         <dl className="thank-you-receipt border-y py-3 text-sm space-y-2" aria-label="Payment receipt">
           {amount > 0 && <div className="flex justify-between gap-3"><dt className="thank-you-muted">Amount paid</dt><dd className="font-semibold">{formatINR(amount)}</dd></div>}
           {paymentId && <div className="flex justify-between gap-3"><dt className="thank-you-muted shrink-0">Payment ID</dt><dd className="min-w-0 break-all text-right text-xs">{paymentId}</dd></div>}
-          <div className="flex justify-between gap-3"><dt className="thank-you-muted shrink-0">Invoice</dt><dd className="min-w-0 break-all text-right text-xs" aria-live="polite">{invoice || "Sent by email when ready"}</dd></div>
+          <div className="flex justify-between gap-3"><dt className="thank-you-muted shrink-0">Invoice</dt><dd className="min-w-0 break-all text-right text-xs" aria-live="polite">{invoice && <span className="block">{invoice}</span>}Kindly check your email/spam box.</dd></div>
           {email && <div className="flex justify-between gap-3"><dt className="thank-you-muted shrink-0">Your email</dt><dd className="min-w-0 break-all text-right text-xs">{email}</dd></div>}
         </dl>
 
         <section className="text-sm leading-relaxed" aria-labelledby="delivery-heading">
-          <h2 id="delivery-heading" className="mb-1 flex items-center gap-2 font-body text-base font-semibold"><Mail className="thank-you-accent h-4 w-4" /> Report delivery by email</h2>
-          <p className="thank-you-muted">Confirmation and invoice from <span className="thank-you-accent break-all">{reportConfirmationPolicy.sender}</span>. Your report will arrive by email.</p>
-          <p className="thank-you-notice mt-3 rounded-lg border p-3">{reportMailboxInstruction}</p>
+          <h2 id="delivery-heading" className="mb-1 flex items-center gap-2 font-body text-base font-semibold">{confirmation.redirect ? <MessageCircle className="thank-you-accent h-4 w-4" /> : <Mail className="thank-you-accent h-4 w-4" />} {confirmation.heading}</h2>
+          <p className="thank-you-muted">{confirmation.message}</p>
+          <p className="thank-you-muted mt-2 text-xs">Invoice email from {reportConfirmationPolicy.sender}.</p>
+          {confirmation.redirect && <a href={whatsappUrl} className="thank-you-notice mt-3 flex min-h-11 items-center justify-center gap-2 rounded-lg border p-3 font-semibold"><MessageCircle className="h-4 w-4" />Confirm on WhatsApp</a>}
         </section>
 
         <p className="thank-you-muted text-center text-xs">Need help? <a href={`mailto:${business.supportEmail}`} className="underline break-all">{business.supportEmail}</a></p>

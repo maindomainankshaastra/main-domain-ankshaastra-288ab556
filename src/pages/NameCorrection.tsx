@@ -1,6 +1,7 @@
 import { Suspense, lazy, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { Plus, Minus, ArrowRight, Globe2, Mail, Star, ShieldCheck, MessageCircle } from "lucide-react";
+import logo from "@/assets/logo.jpg";
 import heroCover from "@/assets/complete-name-package.webp";
 import Layout from "@/components/layout/Layout";
 import SEOHead from "@/components/SEOHead";
@@ -20,9 +21,9 @@ import { formatReportCurrency, reportCurrencies, reportExchangeDate } from "@/li
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 
 const faqs = [
-  { q: "I live outside India. Can I order this report?", a: "Yes. The report is prepared remotely and delivered by email, so you can order from anywhere in the world. Prices are shown in Indian Rupees (INR)." },
+  { q: "I live outside India. Can I order this report?", a: "Yes. Reports are prepared remotely. Name Check arrives instantly by email; other reports arrive on WhatsApp within 24–48 hours, so you can order from anywhere in the world. Prices are shown in Indian Rupees (INR)." },
   { q: "Do I need to change my name on my passport or official documents?", a: "No. The corrected spelling can be used in your signature, email, social media, business profiles and daily life. Changing it on your passport or other legal documents is optional and entirely your choice." },
-  { q: "How long does delivery take?", a: "Name Check: 12–24 hours. Name Correction: 24–48 hours. Complete Blueprint: 24–28 hours. Timelines are in Indian Standard Time (IST), and every report is delivered to your email." },
+  { q: "How long does delivery take?", a: "Name Check arrives instantly by email. All other reports arrive on WhatsApp within 24–48 hours. Video consultations are scheduled through WhatsApp." },
   { q: "How does the video consultation work across time zones?", a: "For the Complete Blueprint + Video Consultation, the 20-minute live call with Himansshu Ji is scheduled at a mutually convenient time for your time zone." },
   { q: "What information do I need to provide?", a: "Your full name as you use it, date of birth, place of birth, and time of birth where the form asks for it. Use the birth place and local birth time exactly as recorded, even if you now live abroad." },
   { q: "How is this different from a software-generated report?", a: "Every report is personally analysed by Himansshu Agarwal Ji using Chaldean and Vedic numerology — not an auto-generated PDF." },
@@ -53,8 +54,7 @@ export default function NameCorrection() {
     <Layout minimal minimalHeader={<header className="name-ad-header sticky top-0 z-40 border-b backdrop-blur">
       <div className="mx-auto flex h-20 max-w-6xl items-center justify-between gap-3 px-5 sm:px-8">
         <Link to="/" aria-label="Ankshaastra home" className="name-ad-wordmark min-w-0">
-          <span className="block font-display text-lg tracking-[0.16em] sm:text-2xl">ANKSHAASTRA</span>
-          <span className="block text-[9px] tracking-[0.24em] sm:text-[10px]">PRIVATE NUMEROLOGY ADVISORY</span>
+          <img src={logo} alt="Ankshaastra" className="h-11 w-auto max-w-[150px] object-contain sm:h-14 sm:max-w-[200px]" />
         </Link>
         <Select value={currency} onValueChange={value => setSearchParams(previous => { const next = new URLSearchParams(previous); next.set("currency", value); return next; }, { replace: true })}>
           <SelectTrigger aria-label="Display currency" className="name-currency-trigger h-11 w-[140px] shrink-0 rounded-full sm:w-[172px]"><SelectValue /></SelectTrigger>
@@ -69,7 +69,7 @@ export default function NameCorrection() {
             <div>
               <p className="name-ad-eyebrow inline-flex items-center justify-center gap-2 text-[10px] font-medium uppercase tracking-[0.2em] sm:text-xs"><Globe2 className="h-4 w-4 shrink-0" />Private advisory · India · US · UK · Canada · UAE</p>
               <h1 id="name-hero-heading" className="mt-5 font-display text-4xl font-bold leading-[1.1] text-report-ink sm:text-5xl lg:text-6xl">A Small Tweak In Your Name Can Change Your Life</h1>
-              <p className="mt-4 max-w-xl text-base leading-relaxed name-package-muted sm:text-lg">Expert-led name correction reports by celebrity astro-numerologist <strong className="font-medium text-report-ink">Himansshu Agarwal Ji</strong> — prepared manually and delivered to your inbox, wherever you live.</p>
+              <p className="mt-4 max-w-xl text-base leading-relaxed name-package-muted sm:text-lg">Expert-led name correction reports by celebrity astro-numerologist <strong className="font-medium text-report-ink">Himansshu Agarwal Ji</strong> — with Name Check delivered instantly by email and other reports on WhatsApp within 24–48 hours, wherever you live.</p>
               <div className="mt-7 flex flex-col gap-3 sm:flex-row">
                 <Button onClick={() => { setSelected(0); scrollToPackages(); }} className="h-14 rounded-full bg-report-ink px-7 text-base text-report-ink-foreground hover:bg-report-ink/90">Get Name Check @ {formatPrice(nameCheckPrice)} <ArrowRight /></Button>
                 <Button variant="outline" onClick={() => { setSelected(3); scrollToPackages(); }} className="h-14 rounded-full border-report-ink/20 bg-card/60 px-7 text-base text-report-ink hover:bg-card">Book 1:1 Consultation</Button>
@@ -77,7 +77,7 @@ export default function NameCorrection() {
               <ul className="name-hero-stats mt-7 grid max-w-xl grid-cols-3 gap-2 text-center sm:gap-4">
                 <li className="rounded-lg border border-report-ink/10 bg-card/70 px-2 py-3"><p className="font-display text-xl font-bold text-report-ink">48k+</p><p className="text-[11px] name-package-muted">Global Consultations</p></li>
                 <li className="rounded-lg border border-report-ink/10 bg-card/70 px-2 py-3"><p className="flex items-center justify-center gap-1 font-display text-xl font-bold text-report-ink">4.9<Star className="h-4 w-4 fill-current text-report-gold" /></p><p className="text-[11px] name-package-muted">Average Rating</p></li>
-                <li className="rounded-lg border border-report-ink/10 bg-card/70 px-2 py-3"><p className="flex items-center justify-center font-display text-xl font-bold text-report-ink"><Mail className="h-5 w-5 text-report-gold" /></p><p className="text-[11px] name-package-muted">Email Delivery Worldwide</p></li>
+                <li className="rounded-lg border border-report-ink/10 bg-card/70 px-2 py-3"><p className="flex items-center justify-center font-display text-xl font-bold text-report-ink"><Mail className="h-5 w-5 text-report-gold" /></p><p className="text-[11px] name-package-muted">Worldwide Delivery</p></li>
               </ul>
               <p className="mt-5 flex items-center gap-2 text-[11px] name-package-muted"><ShieldCheck className="h-4 w-4 text-report-gold" />{currencyNote}</p>
             </div>

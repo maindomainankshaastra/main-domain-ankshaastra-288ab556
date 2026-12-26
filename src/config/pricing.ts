@@ -24,7 +24,7 @@ export const pricing = {
     withBlueprintOriginal: 29999,
     withVideoConsultation: 21000,
     withVideoConsultationOriginal: 35000,
-    nameCheck: 1, // Temporary price requested by the owner; normal price is ₹827.
+    nameCheck: 827,
     nameCheckOriginal: 1999,
   },
   luckyNumber: {

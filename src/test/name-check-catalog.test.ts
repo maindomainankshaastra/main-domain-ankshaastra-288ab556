@@ -9,10 +9,10 @@ describe("single Name Check offer", () => {
   it("offers exactly one Name Check at the approved price", () => {
     const offers = nameCorrectionPackages.filter((pkg) => pkg.formType === "name-check");
     expect(offers).toHaveLength(1);
-    expect(offers[0]).toMatchObject({ name: "Name Check", price: 1, originalPrice: 1999 });
+    expect(offers[0]).toMatchObject({ name: "Name Check", price: 827, originalPrice: 1999 });
   });
   it("resolves the same checkout price and does not resolve retired packages", () => {
-    expect(resolveServiceDisplay("Name Check")?.price).toBe(1);
+    expect(resolveServiceDisplay("Name Check")?.price).toBe(827);
     expect(resolveServiceDisplay("Name Check 2")).toBeNull();
     expect(resolveServiceDisplay("Name Check 3")).toBeNull();
   });
@@ -21,7 +21,7 @@ describe("single Name Check offer", () => {
     for (const report of nameReportOffers) {
       expect(nameCorrectionPackages.find(pkg => pkg.serviceTitle === report.serviceTitle)).toBeDefined();
     }
-    expect(nameReportOffers.map(report => report.delivery)).toEqual(["12–24 Hours", "24–48 Hours", "24–28 Hours", "24 Hours + Live Session"]);
+    expect(nameReportOffers.map(report => report.delivery)).toEqual(["Instant Email", "24–48 Hours", "24–48 Hours", "24–48 Hours + Live Session"]);
   });
   it("aligns the Blueprint price and rating", () => {
     expect(nameCorrectionPackages.find(pkg => pkg.serviceTitle === "Name Correction + Complete Blueprint")).toMatchObject({ name: "Complete Blueprint", formType: "name-correction", price: 11000, originalPrice: 29999 });

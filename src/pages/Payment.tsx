@@ -12912,14 +12912,10 @@ const PaymentPage = ({ inline = false, reportService }: { inline?: boolean; repo
     formType === "business-dates" ||
     formType === "business-property";
   const deliveryNote = formType === "consultation"
-    ? "Call Consultation with Himansshu Ji will be scheduled within 48-72 hours."
+    ? "Confirm and schedule your consultation on WhatsApp."
     : isNameCheckPackage
-      ? "Delivered via Email within 12–24 Hours."
-      : isNameCorrectionReport
-        ? (serviceLower.includes("blueprint") ? "Delivered via Email within 24–28 Hours." : "Delivered via Email within 24–48 Hours.")
-      : isExtendedReport
-        ? "Delivered within 24-48 Hrs."
-        : isVarshphal ? "Personalised PDF delivered via email · within 12–24 Hrs." : "Delivered within 12-24 Hrs.";
+      ? "Name Check delivered instantly by email."
+      : "Report delivered on WhatsApp within 24–48 hours.";
   const renderOrderSummary = (sticky: boolean) => (
     <OrderSummary
       serviceName={displayName || "Service"}
