@@ -337,6 +337,53 @@
   .name-report-philosophy { background: hsl(var(--philosophy-surface)); color: hsl(var(--philosophy-foreground)); }
   .name-report-philosophy h2, .name-report-philosophy h3 { letter-spacing: 0; }
   .name-report-philosophy p { color: hsl(var(--philosophy-muted)); }
+  .name-showcase {
+    --showcase-surface: 35 24% 17%;
+    --showcase-glow: 39 35% 30%;
+    --showcase-foreground: 42 40% 96%;
+    --showcase-gold: 42 75% 65%;
+    --showcase-card: 39 50% 43%;
+    color: hsl(var(--showcase-foreground));
+    background: radial-gradient(ellipse at 85% 20%, hsl(var(--showcase-glow)), hsl(var(--showcase-surface)) 75%);
+    overflow: hidden;
+  }
+  .name-showcase-eyebrow { color: hsl(var(--showcase-gold)); }
+  .name-showcase-rail {
+    display: flex; gap: 28px; overflow-x: auto; overscroll-behavior-x: contain;
+    scroll-snap-type: x mandatory; scrollbar-width: none;
+    padding: 4px max(24px, calc((100vw - 940px) / 2)) 16px;
+    scroll-padding-inline: max(24px, calc((100vw - 940px) / 2));
+  }
+  .name-showcase-rail::-webkit-scrollbar { display: none; }
+  .name-showcase-frame {
+    flex: 0 0 min(740px, 78vw); scroll-snap-align: center;
+    border: 1px solid hsl(var(--showcase-foreground) / .8); border-radius: 34px; padding: 16px;
+  }
+  .name-celebrity-card {
+    display: grid; grid-template-columns: 1fr 1fr; min-height: 340px;
+    overflow: hidden; border-radius: 22px;
+    background: linear-gradient(115deg, hsl(var(--showcase-gold)), hsl(var(--showcase-card)));
+    color: hsl(var(--report-ink));
+  }
+  .name-celebrity-portrait { width: 100%; height: 100%; max-height: 380px; object-fit: cover; object-position: top; filter: grayscale(1); }
+  .name-celebrity-copy { align-self: center; padding: 28px; }
+  .name-video-frame { flex-basis: min(700px, 78vw); }
+  .name-showcase-play { color: hsl(var(--showcase-surface)); background: hsl(var(--showcase-gold)); box-shadow: 0 0 0 10px hsl(var(--showcase-gold) / .2); }
+  .name-showcase-arrow {
+    display: grid; place-items: center; width: 42px; height: 42px; border-radius: 50%;
+    border: 1px solid hsl(var(--showcase-foreground) / .5); color: inherit;
+  }
+  .name-showcase-arrow:hover { background: hsl(var(--showcase-foreground) / .12); }
+  .name-showcase-arrow:focus-visible, .name-showcase-rail:focus-visible { outline: 2px solid hsl(var(--showcase-gold)); outline-offset: 4px; }
+  @media (max-width: 640px) {
+    .name-showcase-rail { gap: 16px; padding-inline: 24px; scroll-padding-inline: 24px; }
+    .name-showcase-frame { flex-basis: 86vw; border-radius: 26px; padding: 10px; }
+    .name-celebrity-card { min-height: 300px; grid-template-columns: 47% 53%; border-radius: 17px; }
+    .name-celebrity-portrait { max-height: none; }
+    .name-celebrity-copy { padding: 16px 12px; }
+    .name-celebrity-copy h3 { font-size: 23px; }
+    .name-video-frame { flex-basis: 86vw; }
+  }
   .name-podcast-play { background: hsl(var(--podcast-play)); color: hsl(var(--podcast-play-foreground)); }
   .name-ad-page h1, .name-ad-page h2, .name-ad-page h3 { letter-spacing: 0; }
   .report-credibility-marquee { background: hsl(var(--credibility-surface)); color: hsl(var(--report-gold)); }
