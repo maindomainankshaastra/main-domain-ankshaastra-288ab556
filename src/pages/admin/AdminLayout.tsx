@@ -931,6 +931,7 @@ const navSections: NavSection[] = [
       { to: "/admin/orders", label: "Orders & Bookings", icon: Package, module: "orders" },
       { to: "/admin/invoices", label: "Invoice Manager", icon: FileText, module: "invoices" },
       { to: "/admin/crm", label: "CRM", icon: Users, module: "crm" },
+           { to: "/admin/painting-orders", label: "Vastu Painting Orders", icon: Package, module: "painting-orders" },
     ],
   },
   {
