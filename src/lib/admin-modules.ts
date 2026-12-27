@@ -3,6 +3,8 @@ export const ADMIN_MODULES = [
   { key: "invoices", label: "Invoice Manager" },
   { key: "email", label: "Email Center" },
   { key: "crm", label: "CRM" },
+    { key: "painting-orders", label: "Vastu Painting Orders" },
+  { key: "painting-payments", label: "Vastu Painting Payments" },
   { key: "workflows", label: "Workflows" },
   { key: "webhooks", label: "Webhook Logs" },
  
