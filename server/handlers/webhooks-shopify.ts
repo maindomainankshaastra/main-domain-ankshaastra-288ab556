@@ -5,6 +5,7 @@ import { CONNECTED_SITES } from '../lib/connected-sites.js';
 import { round2 } from '../lib/gst.js';
 import { stateCodeFromName } from '../lib/indian-states.js';
 import ingestOrder from './operations-order-ingest.js';
+import { trackPaintingOrder, TRACKING_ONLY_TOPICS } from '../lib/painting-orders.js';
 
 /**
  * POST /api/webhooks/shopify
@@ -255,6 +256,16 @@ export default async function handler(req: any, res: any) {
   }
 
   const topic = String(req.headers['x-shopify-topic'] || 'unknown');
+    // Vastu painting module. Its errors must never stop invoicing.
+  const shopDomain = String(req.headers['x-shopify-shop-domain'] || 'shop.ankshaastra.com');
+  const trackingOnly = TRACKING_ONLY_TOPICS.includes(topic);
+  try {
+    await trackPaintingOrder(topic, order, shopDomain);
+  } catch (e) {
+    console.error('[painting-orders] failed:', e);
+    if (trackingOnly) return res.status(500).json({ error: 'Tracking update failed' }); // Shopify will retry
+  }
+  if (trackingOnly) return res.status(200).json({ ok: true });
   let logId: string | undefined;
   try {
     const logged = await logWebhook({
