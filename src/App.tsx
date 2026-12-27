@@ -216,6 +216,7 @@ const ServicesModule = lazy(() => import("./pages/admin/modules/ServicesModule")
 const SettingsModule = lazy(() => import("./pages/admin/modules/SettingsModule"));
 const GstReportsHub = lazy(() => import("./pages/admin/modules/GstReportsHub"));
 const GstMaintenanceModule = lazy(() => import("./pages/admin/modules/GstMaintenanceModule"));
+const PaintingOrdersModule = lazy(() => import("./pages/admin/modules/PaintingOrdersModule"));
 // const PricingModule = lazy(() => import("./pages/admin/modules/PricingModule"));
 const ServicePagesModule = lazy(() => import("./pages/admin/modules/ServicePagesModule"));
 const DynamicServicePage = lazy(() => import("./pages/DynamicServicePage"));
@@ -292,6 +293,7 @@ const App = () => (
               <Route path="invoices" element={<InvoicesHub />} />
               <Route path="email" element={<EmailModule />} />
               <Route path="crm" element={<CrmModule />} />
+             <Route path="painting-orders" element={<PaintingOrdersModule />} />
               <Route path="workflows" element={<WorkflowsModule />} />
               <Route path="webhooks" element={<WebhooksModule />} />
              
