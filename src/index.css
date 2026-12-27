@@ -375,6 +375,81 @@
   }
   .name-showcase-arrow:hover { background: hsl(var(--showcase-foreground) / .12); }
   .name-showcase-arrow:focus-visible, .name-showcase-rail:focus-visible { outline: 2px solid hsl(var(--showcase-gold)); outline-offset: 4px; }
+  /* Name Reports share the celebrity showcase finish without changing other pages. */
+  .name-unified-page, .name-unified-header, .name-unified-page #name-report-booking.name-ad-page {
+    --background: 35 24% 17%;
+    --foreground: 42 40% 96%;
+    --report-ink: 42 40% 96%;
+    --report-ink-foreground: 35 24% 17%;
+    --report-muted: 42 24% 80%;
+    --muted-foreground: 42 24% 80%;
+    --report-gold: 42 75% 65%;
+    --report-gold-foreground: 35 24% 17%;
+    --border: 42 24% 47%;
+    --muted: 35 24% 23%;
+    --primary: 42 75% 65%;
+    --primary-foreground: 35 24% 17%;
+    --philosophy-surface: 35 24% 17%;
+    --philosophy-foreground: 42 40% 96%;
+    --philosophy-muted: 42 24% 80%;
+    --showcase-gold: 42 75% 65%;
+    --showcase-card: 39 50% 43%;
+    --report-hero-base: 35 24% 17%;
+    --report-hero-glow: 39 35% 30%;
+    background: hsl(var(--background));
+    color: hsl(var(--foreground));
+  }
+  .name-unified-header { background: hsl(var(--background) / .97); }
+  .name-unified-header .name-currency-trigger {
+    background: hsl(var(--background)); color: hsl(var(--foreground));
+    border-color: hsl(var(--foreground) / .5);
+  }
+  .name-unified-page > section { border-bottom: 1px solid hsl(var(--foreground) / .2); }
+  .name-unified-page h2 { font-weight: 500; }
+  .name-unified-page .name-hero-stats > li { background: hsl(var(--foreground) / .06); border-color: hsl(var(--foreground) / .3); border-radius: 22px; }
+  .name-unified-page .name-hero button:nth-child(2) { background: hsl(var(--foreground) / .06); border-color: hsl(var(--foreground) / .5); }
+  .name-unified-page .name-hero button:nth-child(2):hover { background: hsl(var(--foreground) / .12); }
+  .name-unified-page .name-hero-cover { border: 1px solid hsl(var(--foreground) / .7); border-radius: 26px; padding: 10px; background: hsl(var(--foreground) / .06); }
+  .name-unified-page .name-package-card, .name-unified-page .name-celebrity-card {
+    --report-ink: 24 60% 14%;
+    --report-ink-foreground: 42 40% 96%;
+    --report-muted: 28 25% 28%;
+    --report-gold: 30 65% 26%;
+    --report-gold-foreground: 42 40% 96%;
+    --foreground: 24 60% 14%;
+    --muted-foreground: 28 25% 28%;
+    --border: 30 35% 48%;
+    --card: 42 65% 94%;
+    --background: 42 65% 94%;
+    --primary: 30 65% 26%;
+    --primary-foreground: 42 40% 96%;
+  }
+  .name-unified-page .name-package-card {
+    background: linear-gradient(115deg, hsl(var(--showcase-gold)), hsl(var(--showcase-card)));
+    border: 1px solid hsl(var(--report-ink-foreground) / .8); border-radius: 28px;
+    box-shadow: none;
+  }
+  .name-unified-page .name-report-philosophy { --report-gold: 42 75% 65%; --report-ink: 35 24% 17%; }
+  .name-unified-page .name-report-philosophy article {
+    border-color: hsl(var(--foreground) / .65); border-radius: 28px;
+    background: hsl(var(--foreground) / .04);
+  }
+  .name-unified-page [aria-labelledby="name-challenge-heading"] .divide-y { border: 0; display: grid; gap: 16px; }
+  .name-unified-page [aria-labelledby="name-challenge-heading"] .divide-y > div {
+    border: 1px solid hsl(var(--foreground) / .5); border-radius: 26px; padding: 24px;
+    background: hsl(var(--foreground) / .04);
+  }
+  .name-unified-page [aria-labelledby="name-expert-heading"] img {
+    border: 1px solid hsl(var(--foreground) / .8); border-radius: 28px; padding: 10px;
+    filter: grayscale(1);
+  }
+  .name-unified-page [aria-labelledby="name-expert-heading"] .grid-cols-3 { border-color: hsl(var(--foreground) / .4); border-radius: 22px; }
+  .name-unified-page [aria-labelledby="name-faq-heading"] .name-package-card { --foreground: 42 40% 96%; --report-muted: 42 24% 80%; --report-gold: 42 75% 65%; background: hsl(var(--foreground) / .04); color: hsl(var(--foreground)); }
+  .name-unified-page [aria-labelledby="name-faq-heading"] button { color: inherit; }
+  .name-unified-page #name-report-booking {
+    --card: 42 65% 94%;
+    --report-surface: 42 65% 94%; border-top: 1px solid hsl(var(--foreground) / .3); }
+  .name-unified-page #name-report-booking input, .name-unified-page #name-report-booking textarea { background: hsl(var(--card)); color: hsl(var(--foreground)); }
   @media (max-width: 640px) {
     .name-showcase-rail { gap: 16px; padding-inline: 24px; scroll-padding-inline: 24px; }
     .name-showcase-frame { flex-basis: 86vw; border-radius: 26px; padding: 10px; }

@@ -51,7 +51,7 @@ export default function NameCorrection() {
     });
   };
   return (
-    <Layout minimal minimalHeader={<header className="name-ad-header sticky top-0 z-40 border-b backdrop-blur">
+    <Layout minimal minimalHeader={<header className="name-ad-header name-unified-header sticky top-0 z-40 border-b backdrop-blur">
       <div className="mx-auto flex h-20 max-w-6xl items-center justify-between gap-3 px-5 sm:px-8">
         <Link to="/" aria-label="Ankshaastra home" className="name-ad-wordmark min-w-0">
           <img src={logo} alt="Ankshaastra" className="h-11 w-auto max-w-[150px] object-contain sm:h-14 sm:max-w-[200px]" />
@@ -63,7 +63,7 @@ export default function NameCorrection() {
       </div>
     </header>}>
       <SEOHead title="Name Correction Report by Himansshu Agarwal Ji" description="Expert-led Name Check and Name Correction reports for Indians in India and abroad, personally prepared by Himansshu Agarwal Ji and delivered by email." canonical="/services/name-correction" jsonLd={{ "@context": "https://schema.org", "@type": "FAQPage", mainEntity: faqs.map(f => ({ "@type": "Question", name: f.q, acceptedAnswer: { "@type": "Answer", text: f.a } })) }} />
-      <div className="name-ad-page pb-20 lg:pb-0 font-body">
+      <div className="name-ad-page name-unified-page pb-20 lg:pb-0 font-body">
         <section aria-labelledby="name-hero-heading" className="name-hero relative isolate overflow-hidden px-5 pb-10 pt-10 lg:pb-16 lg:pt-16">
           <div className="mx-auto grid max-w-6xl items-center gap-8 lg:grid-cols-[1.15fr_0.85fr]">
             <div>
@@ -114,7 +114,7 @@ export default function NameCorrection() {
           </div>
         </section>
       </div>
-      <div className="name-ad-page name-ad-sticky fixed inset-x-0 bottom-0 z-40 border-t border-report-gold/30 bg-background/95 px-4 py-3 backdrop-blur lg:hidden">
+      <div className="name-ad-page name-unified-page name-ad-sticky fixed inset-x-0 bottom-0 z-40 border-t border-report-gold/30 bg-background/95 px-4 py-3 backdrop-blur lg:hidden">
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-3"><button onClick={scrollToPackages} className="min-w-0 text-left"><p className="truncate text-xs text-report-ink">{selected === 3 ? "Video Consultation" : nameReportOffers[selected]?.title}</p><p className="font-display text-2xl font-bold text-report-ink">{selectedPackage ? formatPrice(selectedPackage.price) : ""}</p><p className="text-[10px] text-muted-foreground">{currency !== "INR" ? "Approx. · Pay in INR · " : ""}Change package ↗</p></button><Button onClick={() => bookReport(selected)} className="h-14 shrink-0 rounded-full px-6 bg-report-ink text-report-ink-foreground hover:bg-report-ink/90">{selected === 3 ? "Book Video Call" : "Continue"} <ArrowRight /></Button></div>
       </div>
       <a href="https://wa.me/919667305577" target="_blank" rel="noopener noreferrer" aria-label="WhatsApp Concierge" className="name-concierge fixed bottom-28 right-4 z-40 inline-flex items-center gap-2 rounded-full px-4 py-3 text-sm font-semibold shadow-lg lg:bottom-8 lg:right-8"><MessageCircle className="h-5 w-5" />Concierge</a>
