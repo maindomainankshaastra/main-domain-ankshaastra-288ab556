@@ -68,10 +68,10 @@ export default function NameCorrection() {
           <div className="mx-auto grid max-w-6xl items-center gap-8 lg:grid-cols-[1.15fr_0.85fr]">
             <div>
               <p className="name-ad-eyebrow inline-flex items-center justify-center gap-2 text-[10px] font-medium uppercase tracking-[0.2em] sm:text-xs"><Globe2 className="h-4 w-4 shrink-0" />Private advisory · India · US · UK · Canada · UAE</p>
-              <h1 id="name-hero-heading" className="mt-5 font-display text-4xl font-bold leading-[1.1] text-report-ink sm:text-5xl lg:text-6xl">A Small Tweak In Your Name Can Change Your Life</h1>
+              <h1 id="name-hero-heading" className="mt-5 font-display text-4xl font-bold leading-[1.1] text-report-ink sm:text-5xl lg:text-6xl">A Small Tweak In Your Name <span className="text-report-gold">Can Change Your Life</span></h1>
               <p className="mt-4 max-w-xl text-base leading-relaxed name-package-muted sm:text-lg">Expert-led name correction reports by celebrity astro-numerologist <strong className="font-medium text-report-ink">Himansshu Agarwal Ji</strong> — with Name Check delivered instantly by email and other reports on WhatsApp within 24–48 hours, wherever you live.</p>
               <div className="mt-7 flex flex-col gap-3 sm:flex-row">
-                <Button onClick={() => { setSelected(0); scrollToPackages(); }} className="h-14 rounded-full bg-report-ink px-7 text-base text-report-ink-foreground hover:bg-report-ink/90">Get Name Check @ {formatPrice(nameCheckPrice)} <ArrowRight /></Button>
+                <Button onClick={() => { setSelected(0); scrollToPackages(); }} className="h-14 rounded-full bg-report-ink px-7 text-base text-report-ink-foreground hover:bg-report-ink/90">Get Report @ {formatPrice(nameCheckPrice)} <ArrowRight /></Button>
                 <Button variant="outline" onClick={() => { setSelected(3); scrollToPackages(); }} className="h-14 rounded-full border-report-ink/20 bg-card/60 px-7 text-base text-report-ink hover:bg-card">Book 1:1 Consultation</Button>
               </div>
               <ul className="name-hero-stats mt-7 grid max-w-xl grid-cols-3 gap-2 text-center sm:gap-4">
@@ -115,7 +115,7 @@ export default function NameCorrection() {
         </section>
       </div>
       <div className="name-ad-page name-unified-page name-ad-sticky fixed inset-x-0 bottom-0 z-40 border-t border-report-gold/30 bg-background/95 px-4 py-3 backdrop-blur lg:hidden">
-        <div className="mx-auto flex max-w-6xl items-center justify-between gap-3"><button onClick={scrollToPackages} className="min-w-0 text-left"><p className="truncate text-xs text-report-ink">{selected === 3 ? "Video Consultation" : nameReportOffers[selected]?.title}</p><p className="font-display text-2xl font-bold text-report-ink">{selectedPackage ? formatPrice(selectedPackage.price) : ""}</p><p className="text-[10px] text-muted-foreground">{currency !== "INR" ? "Approx. · Pay in INR · " : ""}Change package ↗</p></button><Button onClick={() => bookReport(selected)} className="h-14 shrink-0 rounded-full px-6 bg-report-ink text-report-ink-foreground hover:bg-report-ink/90">{selected === 3 ? "Book Video Call" : "Continue"} <ArrowRight /></Button></div>
+        <div className="mx-auto flex max-w-6xl items-center justify-between gap-3"><button onClick={scrollToPackages} className="min-w-0 text-left"><p className="truncate text-xs text-report-ink">{selected === 3 ? "Video Consultation" : nameReportOffers[selected]?.title}</p><p className="font-display text-2xl font-bold text-report-ink">{selectedPackage ? formatPrice(selectedPackage.price) : ""}</p><p className="text-[10px] text-muted-foreground">{currency !== "INR" ? "Approx. · Pay in INR · " : ""}Change package ↗</p></button><Button onClick={() => bookReport(selected)} className="h-14 shrink-0 rounded-full px-6 bg-report-ink text-report-ink-foreground hover:bg-report-ink/90">{selected === 3 ? "Book Video Call" : "Get Report"} <ArrowRight /></Button></div>
       </div>
       <a href="https://wa.me/919667305577" target="_blank" rel="noopener noreferrer" aria-label="WhatsApp Concierge" className="name-concierge fixed bottom-28 right-4 z-40 inline-flex items-center gap-2 rounded-full px-4 py-3 text-sm font-semibold shadow-lg lg:bottom-8 lg:right-8"><MessageCircle className="h-5 w-5" />Concierge</a>
     </Layout>

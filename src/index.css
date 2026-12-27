@@ -429,6 +429,49 @@
     border: 1px solid hsl(var(--report-ink-foreground) / .8); border-radius: 28px;
     box-shadow: none;
   }
+  .name-unified-page .name-hero,
+  .name-unified-page #name-correction-packages {
+    --background: 43 45% 96%;
+    --foreground: 0 0% 17%;
+    --card: 0 0% 100%;
+    --report-ink: 0 0% 17%;
+    --report-ink-foreground: 0 0% 100%;
+    --report-muted: 0 0% 42%;
+    --muted-foreground: 0 0% 42%;
+    --report-gold: 44 54% 52%;
+    --border: 43 24% 86%;
+    --muted: 43 30% 91%;
+    background: hsl(var(--background));
+    color: hsl(var(--foreground));
+  }
+  .name-unified-page .name-hero h1,
+  .name-unified-page #name-correction-packages h2,
+  .name-unified-page .name-ad-offer h3 {
+    font-family: 'Libre Baskerville', Georgia, serif;
+    font-weight: 700;
+    letter-spacing: -.025em;
+  }
+  .name-unified-page .name-hero h1 { line-height: 1.15; }
+  .name-unified-page .name-hero-stats > li { background: hsl(var(--card) / .6); }
+  .name-unified-page .name-ad-offer {
+    --background: 0 0% 100%;
+    --card: 0 0% 100%;
+    --foreground: 0 0% 17%;
+    --report-ink: 0 0% 17%;
+    --report-ink-foreground: 0 0% 100%;
+    --report-muted: 0 0% 42%;
+    --muted-foreground: 0 0% 42%;
+    --report-gold: 44 54% 52%;
+    --border: 43 24% 86%;
+    background: hsl(var(--card));
+    border-color: hsl(var(--border));
+  }
+  .name-unified-page .name-ad-offer:nth-child(2) { border-color: hsl(var(--report-gold) / .7); }
+  .name-unified-page .name-ad-offer:nth-child(2) button {
+    background: hsl(var(--report-gold));
+    color: hsl(var(--report-ink));
+  }
+  .name-unified-page .name-ad-offer:nth-child(2) button:hover { background: hsl(var(--report-gold) / .85); }
   .name-unified-page .name-report-philosophy { --report-gold: 42 75% 65%; --report-ink: 35 24% 17%; }
   .name-unified-page .name-report-philosophy article {
     border-color: hsl(var(--foreground) / .65); border-radius: 28px;
