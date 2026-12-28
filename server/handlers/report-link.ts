@@ -80,6 +80,7 @@ function iosScript(pdfUrl: string, filename: string): string {
   var help = document.getElementById("help");
   open.href = d.url;
   open.textContent = "Open Report";
+  document.querySelector("h1").textContent = "Save Your Report";
   help.hidden = false;
   help.style.marginTop = "14px";
   help.textContent = "After the report opens, tap the Share icon and choose Save to Files. If it does not open, open this link in Safari.";
@@ -94,13 +95,13 @@ function iosScript(pdfUrl: string, filename: string): string {
     var save = document.createElement("a");
     save.className = "btn main";
     save.href = "#";
-    save.textContent = "Save to iPhone";
+    save.textContent = "Save Report";
     save.onclick = function (e) {
       e.preventDefault();
       navigator.share({ files: files }).catch(function () {});
     };
     open.parentNode.insertBefore(save, help);
-    help.textContent = "Tap Save to iPhone, then choose Save to Files. You will find it in the Files app.";
+    help.textContent = "Tap Save Report, then choose Save to Files. You will find it in the Files app.";
   }).catch(function () {});
 })(${data});
 </script>`;
