@@ -64,6 +64,48 @@ function sendPage(res: Res, status: number, html: string) {
   return res.status(status).send(html);
 }
 
+/**
+ * iPhone / iPad only: in-app browsers often ignore a download, and Safari saves it silently into the Files app.
+ * So the button becomes "Open Report" (shows the PDF), and where the phone supports it a second button opens
+ * the share sheet with the PDF file ("Save to Files"). Android and desktop keep the normal download button.
+ */
+function iosScript(pdfUrl: string, filename: string): string {
+  const data = JSON.stringify({ url: pdfUrl, name: filename }).replace(/</g, "\\u003c");
+  return `<p id="help" hidden></p>
+<script>
+(function (d) {
+  var ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+  if (!ios) return;
+  var open = document.getElementById("download");
+  var help = document.getElementById("help");
+  open.href = d.url;
+  open.textContent = "Open Report";
+  help.hidden = false;
+  help.style.marginTop = "14px";
+  help.textContent = "After the report opens, tap the Share icon and choose Save to Files. If it does not open, open this link in Safari.";
+  if (!navigator.canShare || !window.File) return;
+  // The file is fetched before the tap: iPhone only opens the share sheet straight from a tap.
+  fetch(d.url).then(function (r) {
+    if (!r.ok) throw new Error("fetch failed");
+    return r.blob();
+  }).then(function (blob) {
+    var files = [new File([blob], d.name, { type: "application/pdf" })];
+    if (!navigator.canShare({ files: files })) return;
+    var save = document.createElement("a");
+    save.className = "btn main";
+    save.href = "#";
+    save.textContent = "Save to iPhone";
+    save.onclick = function (e) {
+      e.preventDefault();
+      navigator.share({ files: files }).catch(function () {});
+    };
+    open.parentNode.insertBefore(save, help);
+    help.textContent = "Tap Save to iPhone, then choose Save to Files. You will find it in the Files app.";
+  }).catch(function () {});
+})(${data});
+</script>`;
+}
+
 /** The page the customer sees. The file downloads only when the button is tapped. */
 function sendDownloadPage(res: Res, pdfUrl: string, filename: string) {
   const save = escapeHtml(downloadUrl(pdfUrl, filename));
@@ -71,7 +113,7 @@ function sendDownloadPage(res: Res, pdfUrl: string, filename: string) {
 <h1>Your report is ready</h1>
 <p>${escapeHtml(filename)}</p>
 <a class="btn main" id="download" href="${save}">Download Report</a>
-`));
+${iosScript(pdfUrl, filename)}`));
 }
 
 function sendMissingPage(res: Res, status: number) {
