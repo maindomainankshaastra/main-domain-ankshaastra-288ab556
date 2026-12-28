@@ -472,6 +472,69 @@
     color: hsl(var(--report-ink));
   }
   .name-unified-page .name-ad-offer:nth-child(2) button:hover { background: hsl(var(--report-gold) / .85); }
+  /* Empower (empower.ankshaastra.com) finish: cream, charcoal and temple gold; Playfair Display + Inter */
+  .name-unified-page, .name-unified-header, .name-unified-page #name-report-booking.name-ad-page {
+    --background: 40 6% 17%;
+    --foreground: 38 67% 96%;
+    --report-ink: 38 67% 96%;
+    --report-ink-foreground: 0 0% 17%;
+    --report-muted: 38 20% 78%;
+    --muted-foreground: 38 20% 78%;
+    --report-gold: 42 55% 54%;
+    --report-gold-foreground: 0 0% 17%;
+    --border: 42 30% 40%;
+    --muted: 40 6% 23%;
+    --primary: 42 55% 54%;
+    --primary-foreground: 0 0% 17%;
+    --philosophy-surface: 40 6% 17%;
+    --philosophy-foreground: 38 67% 96%;
+    --philosophy-muted: 38 20% 78%;
+    --showcase-gold: 42 55% 54%;
+    --showcase-card: 42 45% 44%;
+    --report-hero-base: 40 6% 17%;
+    --report-hero-glow: 36 25% 26%;
+    --empower-cream: 38 67% 96%;
+    --empower-charcoal: 0 0% 17%;
+    --empower-gold: 42 55% 54%;
+    font-family: 'Inter', 'DM Sans', sans-serif;
+  }
+  .name-unified-page:not(.name-ad-sticky) { background: hsl(var(--empower-cream)); padding-inline: 12px; }
+  .name-unified-page > section,
+  .name-unified-page > div > section,
+  .name-unified-page > .name-showcase {
+    border: 0; border-radius: 28px; margin-top: 12px; overflow: hidden;
+  }
+  .name-unified-page > section:not(.name-hero):not(#name-correction-packages):not(.name-showcase) {
+    background: linear-gradient(160deg, hsl(36 25% 26%), hsl(var(--background)) 45%);
+  }
+  .name-unified-header { background: hsl(var(--empower-charcoal) / .92); border-color: hsl(var(--empower-gold) / .35); }
+  .name-unified-header .name-currency-trigger { background: hsl(var(--empower-gold)); color: hsl(var(--empower-charcoal)); border-color: transparent; font-weight: 600; }
+  .name-unified-page h1, .name-unified-page h2, .name-unified-page h3,
+  .name-unified-page .name-hero h1, .name-unified-page #name-correction-packages h2, .name-unified-page .name-ad-offer h3 {
+    font-family: 'Playfair Display', 'Libre Baskerville', serif; font-weight: 700; letter-spacing: -.01em;
+  }
+  .name-unified-page .name-hero, .name-unified-page #name-correction-packages {
+    --background: 38 67% 96%;
+    --foreground: 0 0% 17%;
+    --report-ink: 0 0% 17%;
+    --report-ink-foreground: 38 67% 96%;
+    --report-muted: 0 0% 42%;
+    --muted-foreground: 0 0% 42%;
+    --report-gold: 42 55% 54%;
+    --border: 38 30% 86%;
+    --muted: 38 40% 92%;
+    background: hsl(var(--background));
+    box-shadow: inset 0 0 0 1px hsl(var(--border));
+  }
+  .name-unified-page .name-hero { background: linear-gradient(90deg, hsl(var(--background)) 0%, hsl(var(--background) / .96) 55%, hsl(38 50% 88%) 100%); }
+  .name-unified-page .name-ad-offer { --border: 38 30% 86%; --report-gold: 42 55% 54%; border-radius: 16px; box-shadow: 0 1px 3px 0 hsl(0 0% 0% / .06), 0 1px 2px -1px hsl(0 0% 0% / .06); }
+  .name-unified-page .name-ad-offer:hover { box-shadow: 0 10px 25px -5px hsl(0 0% 0% / .1), 0 8px 10px -6px hsl(0 0% 0% / .08); }
+  .name-unified-page .name-ad-offer:nth-child(2) button { background: linear-gradient(110deg, hsl(42 55% 64%), hsl(42 70% 80%) 55%, hsl(42 55% 58%)); color: hsl(0 0% 17%); }
+  .name-unified-page .name-package-card:not(.name-ad-offer), .name-unified-page .name-celebrity-card { --report-gold: 42 55% 34%; }
+  .name-unified-page .name-package-card:not(.name-ad-offer) { background: linear-gradient(140deg, hsl(42 55% 64%), hsl(42 60% 76%) 50%, hsl(42 50% 56%)); }
+  .name-concierge { background: linear-gradient(135deg, hsl(153 70% 28%), hsl(153 70% 28% / .94)); color: hsl(0 0% 100%); }
+  .name-concierge:hover { background: hsl(153 70% 24%); }
+  .name-unified-page .report-credibility-marquee { background: hsl(var(--empower-charcoal)); color: hsl(var(--empower-gold)); }
   .name-unified-page .name-report-philosophy { --report-gold: 42 75% 65%; --report-ink: 35 24% 17%; }
   .name-unified-page .name-report-philosophy article {
     border-color: hsl(var(--foreground) / .65); border-radius: 28px;

@@ -1,6 +1,7 @@
 # Project Roadmap
 
 ## Current
+- Apply empower.ankshaastra.com colours, fonts and section styling across the Name Report page without changing content; verify desktop/mobile.
 - Later: country, postal/ZIP code and time-zone fields in the booking form; separate international ad page if Indian visitors should keep old prices; real international client reviews (needs user content).
 
 ## Completed
