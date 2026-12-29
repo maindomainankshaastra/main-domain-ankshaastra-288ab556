@@ -498,6 +498,7 @@
     --empower-gold: 42 55% 54%;
     font-family: 'Inter', 'DM Sans', sans-serif;
   }
+  .name-unified-page.font-body, .name-unified-page .font-body { font-family: 'Inter', 'DM Sans', sans-serif; }
   .name-unified-page:not(.name-ad-sticky) { background: hsl(var(--empower-cream)); padding-inline: 12px; }
   .name-unified-page > section,
   .name-unified-page > div > section,
