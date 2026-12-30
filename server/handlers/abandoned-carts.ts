@@ -196,7 +196,8 @@
 //     // The paid order's time is its CREATION time, which can be earlier than the abandoned retry (customer opens checkout,
 //     // starts a second attempt a few minutes later, then finishes paying on the first). So a payment up to
 //     // PAID_GRACE_MS BEFORE the abandoned attempt also counts as "this customer paid".
-//     if (paid && paid >= started - PAID_GRACE_MS) paidRemoved.push(...rows.splice(i, 1));
+//     // Anyone who has EVER paid (same email or mobile) is not a lead any more, whatever service the abandoned form was for.
+//     if (paid) paidRemoved.push(...rows.splice(i, 1));
 //   }
 
 //   // Orders with no name, email or mobile at all are empty records (they show up as blank grey rows
@@ -305,6 +306,8 @@
 
 //   return res.status(200).json({ count: cartRows.length, orders: cartRows, whatsappCount: whatsappRows.length, errors, sheetSynced, upsellOk: upsell.ok, upsellReports: upsell.count });
 // }
+
+
 import { getUserFromAuthHeader, hasModuleAccess } from '../lib/auth-api.js';
 import { getSupabaseAdmin } from '../lib/supabase-admin.js';
 import {
@@ -387,6 +390,8 @@ export default async function handler(req: Req, res: Res) {
 
   const rows: AbandonedRow[] = [];
   const errors: string[] = [];
+  const diag: Record<string, unknown> = {};   // numbers only, to see where the carts come from
+  const maxIso = (list: unknown[]): string => { let m = 0; for (const x of list) { const t = new Date(String(x || '')).getTime(); if (!Number.isNaN(t) && t > m) m = t; } return m ? new Date(m).toISOString() : ''; };
 
   // People who paid AFTER an abandoned attempt (same email or mobile) are not abandoned any more.
   // identity -> time of their latest paid order
@@ -439,6 +444,8 @@ export default async function handler(req: Req, res: Res) {
     if (error) {
       errors.push(`hub orders: ${error.message}`);
     } else {
+      diag.hubPendingFailed = (hubOrders || []).length;
+      diag.hubNewest = maxIso((hubOrders || []).map((o) => o.created_at));
       for (const o of hubOrders || []) {
         const meta = (o.metadata as Record<string, unknown>) || {};
         rows.push({
@@ -465,6 +472,8 @@ export default async function handler(req: Req, res: Res) {
       errors.push(`Empower orders API returned ${upstream.status}`);
     } else {
       const body = (await upstream.json()) as { orders?: Array<Record<string, unknown>> };
+      diag.empowerOrders = (body.orders || []).length;
+      diag.empowerNewest = maxIso((body.orders || []).map((o) => o.order_created_at));
       for (const o of body.orders || []) {
         if (String(o.order_status || '').toUpperCase() === 'SUCCESS') {
           markPaid(o.email, o.mobile, o.order_created_at);
@@ -495,6 +504,8 @@ export default async function handler(req: Req, res: Res) {
   // them from the sheet if they were added earlier (before the customer paid).
   const PAID_GRACE_MS = 30 * 60 * 1000;
   const paidRemoved: AbandonedRow[] = [];
+  diag.rowsBeforePaidFilter = rows.length;
+  diag.newestBeforePaidFilter = maxIso(rows.map((r) => r.started_at));
   for (let i = rows.length - 1; i >= 0; i--) {
     const started = new Date(rows[i].started_at).getTime();
     const paid = Math.max(0, ...idKeys(rows[i].email, rows[i].mobile).map((k) => paidAt.get(k) || 0));
@@ -609,5 +620,5 @@ export default async function handler(req: Req, res: Res) {
   const upsell = await upsellPromise;
   if (!upsell.ok) errors.push(`Name Check Upsell sync failed: ${upsell.error || 'unknown'}`);
 
-  return res.status(200).json({ count: cartRows.length, orders: cartRows, whatsappCount: whatsappRows.length, errors, sheetSynced, upsellOk: upsell.ok, upsellReports: upsell.count });
+  return res.status(200).json({ count: cartRows.length, orders: cartRows, whatsappCount: whatsappRows.length, errors, sheetSynced, upsellOk: upsell.ok, upsellReports: upsell.count, diag: { ...diag, paidRemoved: paidRemoved.length, newestKept: maxIso(rows.map((r) => r.started_at)) } });
 }
