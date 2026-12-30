@@ -81,25 +81,25 @@ function MonthSummary({ orders }: { orders: PaintingOrder[] }) {
   }
   if (!months.size) return null;
   return (
-    <div className="overflow-x-auto rounded-lg border border-border">
-      <table className="w-full text-sm">
+    <div className="overflow-x-auto rounded-xl border border-border bg-card">
+      <table className="w-full text-sm tabular-nums whitespace-nowrap">
         <thead>
-          <tr className="border-b border-border text-left">
+          <tr className="border-b border-border bg-muted/50 text-right text-muted-foreground">
             {["Month", "As per price list", "Invoiced", "Paid", "Due", "Overdue", "Invoice not received"].map((h) => (
-              <th key={h} className="p-2 font-medium">{h}</th>
+              <th key={h} className="px-3 py-2 font-medium first:text-left">{h}</th>
             ))}
           </tr>
         </thead>
         <tbody>
           {[...months].map(([month, m]) => (
-            <tr key={month} className="border-b border-border last:border-0">
-              <td className="p-2">{month}</td>
-              <td className="p-2">{rupees(m.cost)}</td>
-              <td className="p-2">{rupees(m.invoiced)}</td>
-              <td className="p-2">{rupees(m.paid)}</td>
-              <td className="p-2">{rupees(m.due)}</td>
-              <td className="p-2">{rupees(m.overdue)}</td>
-              <td className="p-2">{m.missing} order(s)</td>
+            <tr key={month} className="border-b border-border text-right last:border-0">
+              <td className="px-3 py-2 text-left font-medium">{month}</td>
+              <td className="px-3 py-2">{rupees(m.cost)}</td>
+              <td className="px-3 py-2">{rupees(m.invoiced)}</td>
+              <td className="px-3 py-2">{rupees(m.paid)}</td>
+              <td className="px-3 py-2">{rupees(m.due)}</td>
+              <td className="px-3 py-2">{rupees(m.overdue)}</td>
+              <td className="px-3 py-2">{m.missing} order(s)</td>
             </tr>
           ))}
         </tbody>
@@ -166,7 +166,7 @@ function VendorInvoice({ order: o, canPay, reload }: { order: PaintingOrder; can
   const differs = o.invoice_path && o.expected_cost !== null && Number(o.invoice_amount) !== o.expected_cost;
 
   return (
-    <div className="border-t border-border pt-3 space-y-2 text-sm">
+    <div className="space-y-3 rounded-lg bg-muted/40 p-3 text-sm">
       <div className="flex flex-wrap items-center gap-2">
         <span className="font-medium">
           Vendor cost: {o.expected_cost === null ? "price not found (check size and type)" : rupees(o.expected_cost)}
@@ -177,12 +177,12 @@ function VendorInvoice({ order: o, canPay, reload }: { order: PaintingOrder; can
       {differs && <p className="text-destructive">Invoice amount {rupees(Number(o.invoice_amount))} does not match the price list.</p>}
 
       {(!o.paid_on || canPay) && (
-        <div className="flex flex-wrap items-end gap-2">
-          <label>Invoice file<Input type="file" accept=".pdf,.jpg,.jpeg,.png" className="h-9 w-56" onChange={(e) => setFile(e.target.files?.[0] ?? null)} /></label>
-          <label>Invoice no.<Input className="h-9 w-32" value={form.number} onChange={set("number")} /></label>
-          <label>Amount (₹)<Input type="number" className="h-9 w-28" value={form.amount} onChange={set("amount")} /></label>
-          <label>Invoice date<Input type="date" className="h-9 w-40" value={form.date} onChange={set("date")} /></label>
-          <label>Due date<Input type="date" className="h-9 w-40" value={form.dueDate} onChange={set("dueDate")} /></label>
+        <div className="grid gap-3 sm:grid-cols-3 lg:grid-cols-6 items-end">
+          <label>Invoice file<Input type="file" accept=".pdf,.jpg,.jpeg,.png" className="mt-1 h-9 w-full bg-background" onChange={(e) => setFile(e.target.files?.[0] ?? null)} /></label>
+          <label>Invoice no.<Input className="mt-1 h-9 w-full bg-background" value={form.number} onChange={set("number")} /></label>
+          <label>Amount (₹)<Input type="number" className="mt-1 h-9 w-full bg-background" value={form.amount} onChange={set("amount")} /></label>
+          <label>Invoice date<Input type="date" className="mt-1 h-9 w-full bg-background" value={form.date} onChange={set("date")} /></label>
+          <label>Due date<Input type="date" className="mt-1 h-9 w-full bg-background" value={form.dueDate} onChange={set("dueDate")} /></label>
           <Button size="sm" disabled={busy || (!file && !o.invoice_path)} onClick={upload}>
             {o.invoice_path ? "Update invoice" : "Upload invoice"}
           </Button>
@@ -210,6 +210,8 @@ export default function PaintingOrdersModule() {
   const [loading, setLoading] = useState(true);
   const [filter, setFilter] = useState("all");
   const [canPay, setCanPay] = useState(false);
+  const [openId, setOpenId] = useState("");
+  const [search, setSearch] = useState("");
   const seen = useRef<Set<string> | null>(null);
 
   const load = useCallback(async () => {
@@ -245,87 +247,155 @@ export default function PaintingOrdersModule() {
     }
   };
 
-  const shown = orders.filter((o) => filter === "all" || o.status === filter);
+  const term = search.trim().toLowerCase();
+  const copyAddress = (o: PaintingOrder) =>
+    navigator.clipboard
+      .writeText(`${o.customer_name}\n${o.phone}\n${o.address}`)
+      .then(() => toast.success("Address copied"), () => toast.error("Could not copy"));
+
+  const shown = orders.filter(
+    (o) =>
+      (filter === "all" || o.status === filter) &&
+      (!term || [o.order_name, o.customer_name, o.phone, ...o.items.map((x) => x.name)].join(" ").toLowerCase().includes(term)),
+  );
+
+  const billed = orders.filter((o) => o.invoice_path);
+  const stats = [
+    { label: "To dispatch", value: String(orders.filter((o) => o.status === "new").length) },
+    { label: "Invoices not received", value: String(orders.filter((o) => !o.invoice_path && o.status !== "cancelled").length) },
+    { label: "Payment due", value: rupees(billed.filter((o) => !o.paid_on).reduce((n, o) => n + Number(o.invoice_amount || 0), 0)) },
+    { label: "Paid", value: rupees(billed.filter((o) => o.paid_on).reduce((n, o) => n + Number(o.invoice_amount || 0), 0)) },
+  ];
 
   return (
     <div className="space-y-4">
       <div>
         <h2 className="text-xl font-semibold">Vastu Painting Orders</h2>
-        <p className="text-sm text-muted-foreground">Orders from the Shopify store. The list refreshes every minute.</p>
+        <p className="text-sm text-muted-foreground">Click an order to see its details and invoice.</p>
       </div>
 
-      <MonthSummary orders={orders} />
-
-      <div className="flex flex-wrap gap-2">
-        {Object.entries(STATUS).map(([key, label]) => (
-          <Button key={key} size="sm" variant={filter === key ? "default" : "outline"} onClick={() => setFilter(key)}>
-            {label} ({key === "all" ? orders.length : orders.filter((o) => o.status === key).length})
-          </Button>
+      <div className="grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-border bg-border lg:grid-cols-4">
+        {stats.map((x) => (
+          <div key={x.label} className="bg-card p-4">
+            <p className="text-sm text-muted-foreground">{x.label}</p>
+            <p className="text-2xl font-semibold tabular-nums">{x.value}</p>
+          </div>
         ))}
+      </div>
+
+      <details>
+        <summary className="cursor-pointer text-sm font-medium">Month-wise summary</summary>
+        <div className="mt-2"><MonthSummary orders={orders} /></div>
+      </details>
+
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex flex-wrap gap-1.5">
+          {Object.entries(STATUS).map(([key, label]) => (
+            <Button key={key} size="sm" className="rounded-full" variant={filter === key ? "default" : "outline"} onClick={() => setFilter(key)}>
+              {label} {key === "all" ? orders.length : orders.filter((o) => o.status === key).length}
+            </Button>
+          ))}
+        </div>
+        <Input className="h-9 w-full sm:w-64" placeholder="Search order, name, phone" value={search} onChange={(e) => setSearch(e.target.value)} />
       </div>
 
       {loading && <p className="text-sm text-muted-foreground">Loading…</p>}
       {!loading && !shown.length && <p className="text-sm text-muted-foreground">No orders here yet.</p>}
 
       {shown.map((o) => (
-        <div key={o.shopify_order_id} className="rounded-lg border border-border p-4 space-y-3">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <span className="font-semibold">{o.order_name}</span>
-            <Badge variant="outline">{STATUS[o.status] ?? o.status}</Badge>
-          </div>
-
-          {o.items.map((item, i) => (
-            <div key={i} className="flex gap-3">
-              {item.image ? (
-                <a href={item.image} target="_blank" rel="noreferrer">
-                  <img src={item.image} alt={item.name} className="h-24 w-24 rounded-md border border-border object-cover" />
-                </a>
-              ) : (
-                <div className="h-24 w-24 rounded-md border border-border flex items-center justify-center text-xs text-muted-foreground">
-                  No image
-                </div>
+        <div key={o.shopify_order_id} className="overflow-hidden rounded-xl border border-border bg-card">
+          <button
+            type="button"
+            aria-expanded={openId === o.shopify_order_id}
+            className="flex w-full flex-wrap items-center gap-3 p-3 text-left hover:bg-muted/40"
+            onClick={() => setOpenId(openId === o.shopify_order_id ? "" : o.shopify_order_id)}
+          >
+            <div className="flex -space-x-4">
+              {o.items.slice(0, 3).map((item, i) =>
+                item.image ? (
+                  <img key={i} src={item.image} alt="" className="h-14 w-14 rounded-lg border-2 border-card object-cover" />
+                ) : (
+                  <div key={i} className="h-14 w-14 rounded-lg border-2 border-card bg-muted" />
+                ),
               )}
-              <div className="text-sm">
-                <p className="font-medium">{item.name} × {item.quantity}</p>
-                {item.options.map((opt, j) => (
-                  <p key={j}><span className="text-muted-foreground">{opt.name}:</span> {opt.value}</p>
+            </div>
+            <div className="min-w-0 flex-1">
+              <p className="font-semibold">{o.order_name} <span className="ml-2 font-normal">{o.customer_name}</span></p>
+              <p className="truncate text-sm text-muted-foreground">{o.items.map((x) => x.name.split(" - ")[0]).join(", ")}</p>
+              <p className="text-xs text-muted-foreground">{day(o.ordered_at)}</p>
+            </div>
+            <div className="flex flex-col items-end gap-1">
+              <Badge variant={o.status === "cancelled" ? "destructive" : "default"}>{STATUS[o.status] ?? o.status}</Badge>
+              <span className="text-xs text-muted-foreground">
+                {!o.invoice_path ? "Invoice pending" : o.paid_on ? "Invoice paid" : "Payment due"}
+              </span>
+            </div>
+            <span aria-hidden className="text-muted-foreground">{openId === o.shopify_order_id ? "▲" : "▼"}</span>
+          </button>
+
+          {openId === o.shopify_order_id && (
+            <div className="space-y-4 border-t border-border p-4 text-sm">
+              <div className="grid gap-3 md:grid-cols-2">
+                {o.items.map((item, i) => (
+                  <div key={i} className="flex gap-3 rounded-lg border border-border p-2">
+                    {item.image && (
+                      <a href={item.image} target="_blank" rel="noreferrer" className="shrink-0">
+                        <img src={item.image} alt={item.name} className="h-28 w-24 rounded-md object-cover" />
+                      </a>
+                    )}
+                    <div className="space-y-1">
+                      <p className="font-medium">{item.name}</p>
+                      {item.options.map((opt, j) => (
+                        <p key={j}><span className="text-muted-foreground">{opt.name}:</span> {opt.value}</p>
+                      ))}
+                      <p><span className="text-muted-foreground">Quantity:</span> {item.quantity}</p>
+                    </div>
+                  </div>
                 ))}
               </div>
-            </div>
-          ))}
 
-          <div className="grid gap-3 text-sm sm:grid-cols-2">
-            <div>
-              <p>{o.customer_name} · {o.phone}</p>
-              <p className="text-muted-foreground">{o.address}</p>
-              <p>{canPay ? `${rupees(o.amount)} · ` : ""}{o.payment_mode}</p>
-            </div>
-            <div>
-              <p>Ordered: {day(o.ordered_at)}</p>
-              <p>Dispatched: {day(o.dispatched_at)}</p>
-              <p>Delivered: {day(o.delivered_at)}</p>
-              <p>
-                Courier: {o.courier || "-"}{" "}
-                {o.tracking_url ? (
-                  <a className="underline" href={o.tracking_url} target="_blank" rel="noreferrer">
-                    {o.tracking_number || "Track"}
-                  </a>
-                ) : o.tracking_number}
-              </p>
-              <label className="flex items-center gap-2 pt-1">
-                Expected delivery:
-                <Input
-                  key={o.expected_at ?? ""}
-                  type="date"
-                  className="h-8 w-40"
-                  defaultValue={o.expected_at ?? ""}
-                  onBlur={(e) => e.target.value !== (o.expected_at ?? "") && saveExpected(o.shopify_order_id, e.target.value)}
-                />
-              </label>
-            </div>
-          </div>
+              <div className="grid gap-4 md:grid-cols-2">
+                <div className="space-y-1">
+                  <p className="font-semibold">Ship to</p>
+                  <p>{o.customer_name}</p>
+                  <p>{o.phone}</p>
+                  <p className="text-muted-foreground">{o.address}</p>
+                  <p>{o.payment_mode}{canPay ? `, ${rupees(o.amount)}` : ""}</p>
+                  <Button size="sm" variant="outline" onClick={() => copyAddress(o)}>Copy address</Button>
+                </div>
+                <div className="space-y-2">
+                  <p className="font-semibold">Delivery</p>
+                  {[["Ordered", o.ordered_at], ["Dispatched", o.dispatched_at], ["Delivered", o.delivered_at]].map(([label, date]) => (
+                    <div key={label} className="flex items-center gap-2">
+                      <span className={`h-2.5 w-2.5 rounded-full ${date ? "bg-primary" : "border border-border"}`} />
+                      <span className="w-24">{label}</span>
+                      <span className="text-muted-foreground">{date ? day(date) : "Pending"}</span>
+                    </div>
+                  ))}
+                  {(o.courier || o.tracking_number) && (
+                    <p>
+                      {o.courier}{" "}
+                      {o.tracking_url ? (
+                        <a className="underline" href={o.tracking_url} target="_blank" rel="noreferrer">{o.tracking_number || "Track"}</a>
+                      ) : o.tracking_number}
+                    </p>
+                  )}
+                  <label className="flex flex-wrap items-center gap-2">
+                    Expected delivery
+                    <Input
+                      key={o.expected_at ?? ""}
+                      type="date"
+                      className="h-8 w-40"
+                      defaultValue={o.expected_at ?? ""}
+                      onBlur={(e) => e.target.value !== (o.expected_at ?? "") && saveExpected(o.shopify_order_id, e.target.value)}
+                    />
+                  </label>
+                </div>
+              </div>
 
-          <VendorInvoice order={o} canPay={canPay} reload={load} />
+              <VendorInvoice order={o} canPay={canPay} reload={load} />
+            </div>
+          )}
         </div>
       ))}
     </div>
