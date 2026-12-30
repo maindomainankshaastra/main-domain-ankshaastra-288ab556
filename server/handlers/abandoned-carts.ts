@@ -620,5 +620,16 @@ export default async function handler(req: Req, res: Res) {
   const upsell = await upsellPromise;
   if (!upsell.ok) errors.push(`Name Check Upsell sync failed: ${upsell.error || 'unknown'}`);
 
-  return res.status(200).json({ count: cartRows.length, orders: cartRows, whatsappCount: whatsappRows.length, errors, sheetSynced, upsellOk: upsell.ok, upsellReports: upsell.count, diag: { ...diag, paidRemoved: paidRemoved.length, newestKept: maxIso(rows.map((r) => r.started_at)) } });
+  // Per-day numbers (IST) for the last 7 days: all attempts, WhatsApp clicks, removed because the customer paid, kept.
+  const istDay = (iso: string): string => { const t = new Date(iso).getTime(); return Number.isNaN(t) ? '' : new Date(t + 5.5 * 3600000).toISOString().slice(0, 10); };
+  const perDay: Record<string, { all: number; wa: number; paid: number; kept: number }> = {};
+  const addDay = (r: AbandonedRow, k: 'paid' | 'kept') => {
+    const d = istDay(r.started_at); if (!d) return;
+    const o = (perDay[d] = perDay[d] || { all: 0, wa: 0, paid: 0, kept: 0 });
+    o.all++; if (isWhatsApp(r)) o.wa++; o[k]++;
+  };
+  paidRemoved.forEach((r) => addDay(r, 'paid'));
+  rows.forEach((r) => addDay(r, 'kept'));
+  const lastDays = Object.fromEntries(Object.entries(perDay).sort(([a], [b]) => a.localeCompare(b)).slice(-7));
+  return res.status(200).json({ count: cartRows.length, orders: cartRows, whatsappCount: whatsappRows.length, errors, sheetSynced, upsellOk: upsell.ok, upsellReports: upsell.count, diag: { ...diag, paidRemoved: paidRemoved.length, newestKept: maxIso(rows.map((r) => r.started_at)), perDay: lastDays } });
 }
