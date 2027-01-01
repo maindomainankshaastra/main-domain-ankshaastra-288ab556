@@ -4630,8 +4630,9 @@ export default function NameCorrectionReports() {
   /* ---------------------------- Actions ---------------------------- */
 
   const handleCreateReport = async () => {
-    if (!createForm.first_name || !createForm.email || !createForm.dob) {
-      toast({ title: "Missing details", description: "First name, email and date of birth are required.", variant: "destructive" });
+        const missing = [!createForm.first_name && "First name", !createForm.email && "Email", !createForm.dob && "Date of birth"].filter(Boolean);
+    if (missing.length) {
+      toast({ title: "Missing details", description: `Please fill: ${missing.join(", ")}`, variant: "destructive" });
       return;
     }
     if (!createForm.option1_name.trim()) {
