@@ -26,6 +26,7 @@ import {
   ArrowLeft,
   Mail,
   MessageCircle,
+    Copy,
   ImageDown,
 } from "lucide-react";
 import { format } from "date-fns";
@@ -1657,6 +1658,14 @@ export default function NameCheckReports() {
                       <Mail className="mr-2 h-4 w-4" />
                       Send Email
                     </Button>
+                    <Button variant="outline" onClick={() => sendReportOnWhatsApp("name-check", viewTarget, toast)}>
+  <MessageCircle className="mr-2 h-4 w-4" />
+  Send on WhatsApp
+</Button>
+<Button variant="outline" onClick={() => copyReportImage("name-check", toast)}>
+  <Copy className="mr-2 h-4 w-4" />
+  Copy WhatsApp Image
+</Button>
                   </>
                 )}
               </div>
