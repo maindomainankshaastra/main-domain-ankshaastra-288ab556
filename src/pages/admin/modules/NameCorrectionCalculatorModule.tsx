@@ -1,6 +1,7 @@
 
 
 
+
 // import { useEffect, useMemo, useState } from "react";
 // import { useNavigate, useSearchParams } from "react-router-dom";
 // import { Download, Loader2, Sparkles, TriangleAlert } from "lucide-react";
@@ -136,11 +137,11 @@
 //     setMiddle(names.middle);
 //     setLast(names.last);
 //     setMiddleIsFather(yes(s.middleIsFatherName));
-//     setFatherName(String(s.fatherName ?? "").trim());
+//     setFatherName(String(s.fatherName ?? s.fatherFullName ?? "").trim());
 //     const found = findDob(s, snap, meta);
 //     setDob(found.iso);
 //     setGender(/^(f|girl|female)/.test(g) ? "Female" : /^(m|boy|male)/.test(g) ? "Male" : "");
-//     setEmail(String(snap.email ?? s.email ?? "").trim());
+//     setEmail(String(snap.email ?? s.email ?? o.customer_email ?? "").trim());
 //     setPhone(String(snap.whatsapp ?? s.whatsapp ?? snap.mobile ?? o.customer_phone ?? "").trim());
 //     setResults([]); setEdits({}); setOpt1(""); setOpt2(""); setOpt1Touched(false); setOpt2Touched(false); setOpt2Na(false); setOpt1Father(null); setOpt2Father(null);
 //     setCaseId(null); setCaseStatus("new");
@@ -847,10 +848,14 @@ export default function NameCorrectionCalculatorModule() {
 
   /** The name already entered in Step 1 is analysed on its own, nobody has to type it again. */
   const currentRow = useMemo(
-    () => (first.trim() && dob ? summariseName(dob, first.trim(), surnameText, targetNo) : null),
+    () => (first.trim() && dob ? summariseName(dob, first.trim(), surnameText, targetNo, true) : null),
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [first, dob, surnameText, targetNo],
   );
+  /** Does this first name give the number picked with the buttons above? */
+  const fits = (name: string) => !targetNo || reduceToSingleDigit(chaldeanRawSum(name)) === targetNo;
+  // another number picked: check the same names again for it
+  useEffect(() => { if (results.length) checkNames(); }, [targetNo]);
   const checkNames = () => {
     const list = parseNames(namesRaw).filter((n) => n.trim().toLowerCase() !== first.trim().toLowerCase());
     if (!dob) { toast({ title: "Date of birth missing", description: "Fill Step 1 first.", variant: "destructive" }); return; }
@@ -860,8 +865,11 @@ export default function NameCorrectionCalculatorModule() {
       toast({ title: "Enter the names to check", variant: "destructive" }); return;
     }
     setEdits({});
-    const rows = list.map((n) => summariseName(dob, n, surnameText, targetNo));
+    const rows = list.map((n) => summariseName(dob, n, surnameText, targetNo, true));
     setResults(rows);
+    // Option 1 / 2 only take names that reach the first-name number picked above
+    const usable = rows.filter((r) => !r.error && fits(r.corrected?.name || r.name));
+    if (!usable.length) toast({ title: `No name gives number ${targetNo}`, description: "Try another spelling, or pick another number above.", variant: "destructive" });
     // Step 3 fills itself: the first checked name becomes Option 1, the second Option 2 (the corrected spelling when there is one).
     const asOption = (r: NameSummary) => fullOption(capName(r.corrected?.name || r.name));
     if (!opt1Touched && rows[0] && !rows[0].error) setOpt1(asOption(rows[0]));
@@ -1180,8 +1188,8 @@ export default function NameCorrectionCalculatorModule() {
                       )}
                       <td className="p-2">
                         <div className="flex gap-1">
-                          <Button size="sm" type="button" variant={namesIn(opt1).includes(capName(corrected || r.name)) ? "default" : "outline"} onClick={() => toggleName(1, capName(corrected || r.name))}>Option 1</Button>
-                          <Button size="sm" type="button" variant={!opt2Na && namesIn(opt2).includes(capName(corrected || r.name)) ? "default" : "outline"} onClick={() => toggleName(2, capName(corrected || r.name))}>Option 2</Button>
+                          <Button size="sm" type="button" variant={namesIn(opt1).includes(capName(corrected || r.name)) ? "default" : "outline"} disabled={!fits(corrected || r.name) && !namesIn(opt1).includes(capName(corrected || r.name))} onClick={() => toggleName(1, capName(corrected || r.name))}>Option 1</Button>
+                          <Button size="sm" type="button" variant={!opt2Na && namesIn(opt2).includes(capName(corrected || r.name)) ? "default" : "outline"} disabled={!fits(corrected || r.name) && !namesIn(opt2).includes(capName(corrected || r.name))} onClick={() => toggleName(2, capName(corrected || r.name))}>Option 2</Button>
                         </div>
                       </td>
                     </tr>
