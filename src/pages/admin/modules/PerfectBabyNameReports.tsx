@@ -2887,6 +2887,18 @@ export default function PerfectBabyNameReports() {
                   </Button>
                 </div>
               )}
+               {viewTarget.pdf_url && (
+  <div className="flex flex-wrap items-center gap-2">
+    <Button variant="outline" onClick={() => sendReportOnWhatsApp("perfect", viewTarget, toast)}>
+      <MessageCircle className="mr-2 h-4 w-4" />
+      Send on WhatsApp
+    </Button>
+    <Button variant="outline" onClick={() => copyReportImage("perfect", toast)}>
+      <Copy className="mr-2 h-4 w-4" />
+      Copy WhatsApp Image
+    </Button>
+  </div>
+)}
             </div>
           )}
         </DialogContent>
