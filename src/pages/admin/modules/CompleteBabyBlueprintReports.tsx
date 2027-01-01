@@ -2959,6 +2959,18 @@ export default function CompleteBabyBlueprintReports() {
                   </Button>
                 </div>
               )}
+              {viewTarget.pdf_url && (
+  <div className="flex flex-wrap items-center gap-2">
+    <Button variant="outline" onClick={() => sendReportOnWhatsApp("blueprint", viewTarget, toast)}>
+      <MessageCircle className="mr-2 h-4 w-4" />
+      Send on WhatsApp
+    </Button>
+    <Button variant="outline" onClick={() => copyReportImage("blueprint", toast)}>
+      <Copy className="mr-2 h-4 w-4" />
+      Copy WhatsApp Image
+    </Button>
+  </div>
+)}
             </div>
           )}
         </DialogContent>
