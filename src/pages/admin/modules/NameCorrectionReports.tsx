@@ -5713,6 +5713,14 @@ export default function NameCorrectionReports() {
                       <Mail className="mr-2 h-4 w-4" />
                       Send Email
                     </Button>
+                    <Button variant="outline" onClick={() => sendReportOnWhatsApp("name-correction", viewTarget, toast)}>
+  <MessageCircle className="mr-2 h-4 w-4" />
+  Send on WhatsApp
+</Button>
+<Button variant="outline" onClick={() => copyReportImage("name-correction", toast)}>
+  <Copy className="mr-2 h-4 w-4" />
+  Copy WhatsApp Image
+</Button>
                   </>
                 )}
               </div>
