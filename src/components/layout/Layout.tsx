@@ -16,9 +16,10 @@ interface LayoutProps {
   hideWhatsApp?: boolean;
   /** A focused page may supply its own branded header without changing other flows. */
   minimalHeader?: ReactNode;
+  backToTopClassName?: string;
 }
 
-const Layout = ({ children, minimal = false, hideWhatsApp = false, minimalHeader }: LayoutProps) => {
+const Layout = ({ children, minimal = false, hideWhatsApp = false, minimalHeader, backToTopClassName }: LayoutProps) => {
   const navigate = useNavigate();
   const showWhatsApp = !minimal && !hideWhatsApp;
   return (
@@ -53,7 +54,7 @@ const Layout = ({ children, minimal = false, hideWhatsApp = false, minimalHeader
         <PageTransition>{children}</PageTransition>
       </main>
       {!minimal && <Footer />}
-      <BackToTop solo={!showWhatsApp} />
+      <BackToTop solo={!showWhatsApp} className={backToTopClassName} />
       {showWhatsApp && <WhatsAppButton />}
     </div>
   );

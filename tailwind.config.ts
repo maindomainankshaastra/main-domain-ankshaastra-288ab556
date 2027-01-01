@@ -14,9 +14,9 @@ export default {
     },
     extend: {
       fontFamily: {
-        display: ['"Cormorant Garamond"', '"Libre Baskerville"', 'serif'],
-        serif: ['"Libre Baskerville"', 'serif'],
-        body: ['"DM Sans"', '"Nunito"', 'sans-serif'],
+        display: ['"Playfair Display"', 'Georgia', 'serif'],
+        serif: ['"Playfair Display"', 'Georgia', 'serif'],
+        body: ['"Inter"', 'sans-serif'],
       },
       colors: {
         "report-gold": {

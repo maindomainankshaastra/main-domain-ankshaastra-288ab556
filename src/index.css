@@ -108,25 +108,25 @@
 
   html, body {
     @apply bg-background text-foreground antialiased;
-    font-family: 'DM Sans', 'Nunito', sans-serif;
+    font-family: 'Inter', sans-serif;
   }
 
   h1, h2, h3, h4, h5, h6 {
-    font-family: 'Cormorant Garamond', 'Libre Baskerville', serif;
+    font-family: 'Playfair Display', Georgia, serif;
     font-weight: 600;
     letter-spacing: -0.01em;
   }
 
   .font-display {
-    font-family: 'Cormorant Garamond', 'Libre Baskerville', serif;
+    font-family: 'Playfair Display', Georgia, serif;
   }
 
   .font-serif-display {
-    font-family: 'Libre Baskerville', serif;
+    font-family: 'Playfair Display', Georgia, serif;
   }
 
   .font-body {
-    font-family: 'DM Sans', sans-serif;
+    font-family: 'Inter', sans-serif;
   }
 }
 
@@ -195,7 +195,7 @@
   .varshphal-page .varshphal-hero-secondary { background: hsl(var(--varshphal-light) / .08); color: hsl(var(--varshphal-light)); border-color: hsl(var(--varshphal-light) / .4); }
   .varshphal-page .varshphal-hero-secondary:hover { background: hsl(var(--varshphal-light) / .17); }
   .varshphal-section-title { color: hsl(var(--varshphal-heading)); }
-  .varshphal-section-title:not(h3) { font-family: 'DM Sans', sans-serif; font-weight: 600; }
+  .varshphal-section-title:not(h3) { font-family: 'Inter', sans-serif; font-weight: 600; }
   .varshphal-question { background: hsl(var(--varshphal-lavender)); border-color: hsl(var(--varshphal-gold)); }
   .varshphal-decision { background: hsl(var(--varshphal-rose)); color: hsl(var(--varshphal-coral)); }
   .varshphal-benefits { background: hsl(var(--varshphal-lavender) / .45); }
@@ -226,7 +226,7 @@
   @container (max-width: 480px) { .varshphal-person > .grid { grid-template-columns: minmax(0, 1fr); } }
   @media (max-width: 767px) { .varshphal-review-track { justify-content: flex-start; } }
   .varshphal-checkout input, .varshphal-checkout [role="combobox"] { background: hsl(var(--card)); }
-  .varshphal-checkout .font-display { font-family: 'DM Sans', sans-serif; }
+  .varshphal-checkout .font-display { font-family: 'Inter', sans-serif; }
   .varshphal-checkout [role="radiogroup"] { flex-wrap: wrap; gap: 1rem; }
   .varshphal-mobile-cta { background: hsl(var(--card)); border-top: 1px solid hsl(var(--border)); padding-bottom: max(12px, env(safe-area-inset-bottom)); box-shadow: var(--shadow-lg); }
   .varshphal-page .varshphal-unlock { background: hsl(var(--varshphal-hero)); color: hsl(var(--varshphal-light)); }
@@ -236,7 +236,7 @@
     .varshphal-content { padding-bottom: 110px; }
     .varshphal-page .section-padding { padding-top: 40px; padding-bottom: 40px; }
     .varshphal-page .section-container { padding-left: 20px; padding-right: 20px; }
-    .varshphal-question { font-family: 'DM Sans', sans-serif; font-size: 16px; font-style: normal; min-height: 72px; padding: 16px; }
+    .varshphal-question { font-family: 'Inter', sans-serif; font-size: 16px; font-style: normal; min-height: 72px; padding: 16px; }
     .varshphal-page .varshphal-section-title { font-size: 28px; line-height: 1.25; }
     .varshphal-decision { border-radius: 8px; font-size: 14px; line-height: 1.6; }
     .varshphal-benefit { display: grid; grid-template-columns: 96px minmax(0, 1fr); align-items: center; }
@@ -447,7 +447,7 @@
   .name-unified-page .name-hero h1,
   .name-unified-page #name-correction-packages h2,
   .name-unified-page .name-ad-offer h3 {
-    font-family: 'Libre Baskerville', Georgia, serif;
+    font-family: 'Playfair Display', Georgia, serif;
     font-weight: 700;
     letter-spacing: -.025em;
   }
@@ -553,9 +553,44 @@
   .name-unified-page [aria-labelledby="name-expert-heading"] .grid-cols-3 { border-color: hsl(var(--foreground) / .4); border-radius: 22px; }
   .name-unified-page [aria-labelledby="name-faq-heading"] .name-package-card { --foreground: 42 40% 96%; --report-muted: 42 24% 80%; --report-gold: 42 75% 65%; background: hsl(var(--foreground) / .04); color: hsl(var(--foreground)); }
   .name-unified-page [aria-labelledby="name-faq-heading"] button { color: inherit; }
-  .name-unified-page #name-report-booking {
-    --card: 42 65% 94%;
-    --report-surface: 42 65% 94%; border-top: 1px solid hsl(var(--foreground) / .3); }
+  .name-unified-page #name-report-booking,
+  .name-unified-page #name-report-booking.name-ad-page,
+  .name-unified-page #name-report-booking .name-package-card {
+    --background: 38 67% 96%;
+    --foreground: 0 0% 17%;
+    --card: 0 0% 100%;
+    --card-foreground: 0 0% 17%;
+    --report-surface: 0 0% 100%;
+    --report-ink: 0 0% 17%;
+    --report-ink-foreground: 0 0% 100%;
+    --report-muted: 0 0% 38%;
+    --muted-foreground: 0 0% 38%;
+    --report-gold: 42 55% 34%;
+    --report-gold-foreground: 0 0% 100%;
+    --primary: 42 55% 34%;
+    --primary-foreground: 0 0% 100%;
+    --border: 38 25% 82%;
+    --input: 38 25% 82%;
+    --muted: 38 40% 92%;
+    background: hsl(var(--background));
+    color: hsl(var(--foreground));
+    border-color: hsl(var(--border));
+  }
+  .name-unified-page #name-report-booking .name-package-card {
+    background: hsl(var(--card));
+    border: 1px solid hsl(var(--border));
+    box-shadow: 0 1px 3px hsl(0 0% 0% / .06);
+  }
+  .name-unified-page > #name-report-booking {
+    background: hsl(var(--background));
+  }
+  .back-to-top.name-report-back-to-top {
+    right: 1rem;
+    bottom: 11rem;
+  }
+  @media (min-width: 1024px) {
+    .back-to-top.name-report-back-to-top { right: 2rem; bottom: 6rem; }
+  }
   .name-unified-page #name-report-booking input, .name-unified-page #name-report-booking textarea { background: hsl(var(--card)); color: hsl(var(--foreground)); }
   @media (max-width: 640px) {
     .name-showcase-rail { gap: 16px; padding-inline: 24px; scroll-padding-inline: 24px; }

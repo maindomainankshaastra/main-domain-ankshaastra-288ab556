@@ -51,7 +51,7 @@ export default function NameCorrection() {
     });
   };
   return (
-    <Layout minimal minimalHeader={<header className="name-ad-header name-unified-header sticky top-0 z-40 border-b backdrop-blur">
+    <Layout minimal backToTopClassName="name-report-back-to-top" minimalHeader={<header className="name-ad-header name-unified-header sticky top-0 z-40 border-b backdrop-blur">
       <div className="mx-auto flex h-20 max-w-6xl items-center justify-between gap-3 px-5 sm:px-8">
         <Link to="/" aria-label="Ankshaastra home" className="name-ad-wordmark min-w-0">
           <img src={logo} alt="Ankshaastra" className="h-11 w-auto max-w-[150px] object-contain sm:h-14 sm:max-w-[200px]" />

@@ -4,6 +4,7 @@
 - Later: country, postal/ZIP code and time-zone fields in the booking form; separate international ad page if Indian visitors should keep old prices; real international client reviews (needs user content).
 
 ## Completed
+- Applied Empower heading/body fonts throughout while preserving page colours and content. Corrected Name Report checkout contrast, replaced the gold form panel with clean white cards and separated Concierge/back-to-top controls. Desktop/mobile visual checks passed; no payment made.
 - Applied empower.ankshaastra.com colours (cream, charcoal, temple gold), Playfair Display/Inter fonts, rounded inset section panels, charcoal header, gold currency pill, gold-gradient featured CTA and green Concierge to the Name Report page; content, prices and booking unchanged. Desktop/mobile checks and mobile booking opening passed.
 - Matched only Name Report hero and advisory-card fonts/colours to the cream, charcoal and muted-gold references. Updated hero, written-report cards and mobile CTA to Get Report; retained consultation labels, existing layout and all other sections. Desktop/mobile visual, CTA, tabs and overflow checks passed; build OK.
 - Unified Name Report hero, advisory cards, philosophy, client reviews, challenge, expert and FAQs with the dark mustard celebrity-testimonial style; kept currency selector, prices and booking logic. Desktop/mobile tabs, FAQ and booking opening checked. Live service lookup returned 502 during checks; payment not verified.
