@@ -21,13 +21,13 @@ import { formatReportCurrency, reportCurrencies, reportExchangeDate } from "@/li
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 
 const faqs = [
-  { q: "I live outside India. Can I order this report?", a: "Yes. Reports are prepared remotely. Name Check arrives instantly by email; other reports arrive on WhatsApp within 24–48 hours, so you can order from anywhere in the world. Prices are shown in Indian Rupees (INR)." },
+  { q: "I live outside India. Can I order this report?", a: "Yes. You can order from anywhere in the world. Name Check arrives instantly by email; other reports arrive on WhatsApp within 24–48 hours. Use the currency selector to view approximate overseas prices; the final payment is charged in Indian Rupees (INR). Your bank’s exchange rate and fees may differ." },
   { q: "Do I need to change my name on my passport or official documents?", a: "No. The corrected spelling can be used in your signature, email, social media, business profiles and daily life. Changing it on your passport or other legal documents is optional and entirely your choice." },
   { q: "How long does delivery take?", a: "Name Check arrives instantly by email. All other reports arrive on WhatsApp within 24–48 hours. Video consultations are scheduled through WhatsApp." },
-  { q: "How does the video consultation work across time zones?", a: "For the Complete Blueprint + Video Consultation, the 20-minute live call with Himansshu Ji is scheduled at a mutually convenient time for your time zone." },
+  { q: "How does the video consultation work across time zones?", a: "The Complete Blueprint + Video Consultation includes a 20-minute live call with Himansshu Ji. After payment, confirm your booking on WhatsApp and share your time zone so the call can be scheduled at a mutually convenient time." },
   { q: "What information do I need to provide?", a: "Your full name as you use it, date of birth, place of birth, and time of birth where the form asks for it. Use the birth place and local birth time exactly as recorded, even if you now live abroad." },
-  { q: "How is this different from a software-generated report?", a: "Every report is personally analysed by Himansshu Agarwal Ji using Chaldean and Vedic numerology — not an auto-generated PDF." },
-  { q: "Can I get a refund?", a: "As each report is personalised and prepared manually, all purchases are non-refundable." },
+  { q: "How is this different from a software-generated report?", a: "Choose the level of guidance you need: Name Check provides an instant email report, while Name Correction and Complete Blueprint offer personalised name-spelling analysis and numerological guidance. The video consultation package also includes a live discussion with Himansshu Ji." },
+  { q: "Can I get a refund?", a: "As each report is personalised, all purchases are non-refundable." },
 ];
 
 const scrollToPackages = () => {
@@ -63,7 +63,7 @@ export default function NameCorrection() {
       </div>
     </header>}>
       <SEOHead title="Name Correction Report by Himansshu Agarwal Ji" description="Expert-led Name Check and Name Correction reports for Indians in India and abroad, personally prepared by Himansshu Agarwal Ji and delivered by email." canonical="/services/name-correction" jsonLd={{ "@context": "https://schema.org", "@type": "FAQPage", mainEntity: faqs.map(f => ({ "@type": "Question", name: f.q, acceptedAnswer: { "@type": "Answer", text: f.a } })) }} />
-      <div className="name-ad-page name-unified-page pb-20 lg:pb-0 font-body">
+      <div className="name-ad-page name-unified-page pb-48 lg:pb-0 font-body">
         <section aria-labelledby="name-hero-heading" className="name-hero relative isolate overflow-hidden px-5 pb-10 pt-10 lg:pb-16 lg:pt-16">
           <div className="mx-auto grid max-w-6xl items-center gap-8 lg:grid-cols-[1.15fr_0.85fr]">
             <div>
