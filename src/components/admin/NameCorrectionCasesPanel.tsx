@@ -39,7 +39,7 @@ export function NameCorrectionCasesPanel({ onOpen, refreshKey = 0 }: Props) {
       toast({ title: "Could not read new orders", description: e?.message, variant: "destructive" });
     }
     try {
-      const { data, error } = await (supabase as any).from("name_correction_cases").select("*").order("updated_at", { ascending: false }).limit(500);
+      const { data, error } = await (supabase as any).from("name_correction_cases").select("*").is("deleted_at", null).order("updated_at", { ascending: false }).limit(500);
       if (error) throw error;
       setRows((data ?? []) as NcCaseRow[]);
     } catch (e: any) {
