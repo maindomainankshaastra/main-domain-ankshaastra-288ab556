@@ -15,8 +15,8 @@ const PARTNER: PickedService[] = [
   { site: EMPOWER, title: "Name Check" },
   { site: EMPOWER, title: "Perfect Baby Name Report", reportType: "swar" },
   { site: EMPOWER, title: "Complete Baby Name Blueprint", reportType: "swar" },
-    { site: EMPOWER, title: "Name Correction Report", reportType: "name_correction" },
-  { site: EMPOWER, title: "Complete Blueprint + Video Consultation", reportType: "swar" },
+     { site: EMPOWER, title: "Name Correction Report", reportType: "name_correction", price: 2987 },
+  { site: EMPOWER, title: "Complete Blueprint + Video Consultation", reportType: "swar", price: 11000 },
   { site: MIRACLE, title: "Essentials Package", reportType: "c_section" },
   { site: MIRACLE, title: "Complete Package", reportType: "c_section" },
 ];
