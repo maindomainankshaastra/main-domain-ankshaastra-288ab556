@@ -144,6 +144,12 @@
 //   const customerGstin = pickString(snapshot, ['customerGstin', 'gstin', 'gstNumber']);
  
 //   const billingParts = [city, stateName, pincode ? `Pincode: ${pincode}` : undefined].filter(Boolean);
+//   // Goods orders have a real postal address: keep it whole, not just city/state/PIN.
+//   const isShop = String(order.source_website || '').startsWith('shop.');
+//   const postal = (isShop ? metadata.billingAddress || shipAddr : undefined) as Record<string, unknown> | undefined;
+//   const postalAddress = postal
+//     ? ['line1', 'line2', 'city', 'state', 'pincode'].map((k) => pickString(postal, [k])).filter(Boolean).join(', ')
+//     : '';
  
 //   const purchaserName =
 //     pickString(metadata, ['purchaserName']) ||
@@ -160,7 +166,7 @@
 //     stateName,
 //     stateCode,
 //     pincode,
-//     billingAddress: billingParts.join(', '),
+//     billingAddress: postalAddress || billingParts.join(', '),
 //     placeOfSupply: formatPlaceOfSupply(stateCode),
 //     customerGstin,
 //   };
@@ -354,7 +360,6 @@
 // }
 
 
-
 import { calculateGst, type GstBreakdown } from './gst.js';
 import { amountInWordsInr } from './amount-in-words.js';
 import { resolveSacCode, resolveDefaultGstRate } from './invoice-constants.js';
@@ -467,6 +472,10 @@ export function resolveCustomerBilling(order: OrderRow) {
   //   pickString(metadata, ['state_code']) ||
   //   stateCodeFromName(stateName);
 
+  // Manual invoices: formSnapshot holds report details (e.g. child's birth place),
+  // so the customer's billing details must come from metadata.
+  const billingSource = metadata.manualEntry ? metadata : snapshot;
+
   // Goods orders (Shopify): place of supply = DELIVERY state, so the shipping address wins.
   const shipAddr = (metadata.shippingAddress as Record<string, unknown> | undefined) || undefined;
   const shipState = shipAddr ? pickString(shipAddr, ['state', 'province']) : undefined;
@@ -475,25 +484,25 @@ export function resolveCustomerBilling(order: OrderRow) {
 
   const city =
     shipCity ||
-    pickString(snapshot, ['currentCity', 'officeCity', 'city']) ||
-    findByKeyPattern(snapshot, /city/i) ||
-    parseCityFromPob(pickString(snapshot, ['pob', 'placeOfBirth']));
+    pickString(billingSource, ['currentCity', 'officeCity', 'city']) ||
+    findByKeyPattern(billingSource, /city/i) ||
+    parseCityFromPob(pickString(billingSource, ['pob', 'placeOfBirth']));
   const stateName =
     shipState ||
-    pickString(snapshot, ['customerState', 'currentState', 'officeState', 'state', 'deliveryState']) ||
-    findByKeyPattern(snapshot, /state/i) ||
-    parseStateFromPob(pickString(snapshot, ['pob', 'placeOfBirth']));
+    pickString(billingSource, ['customerState', 'currentState', 'officeState', 'state', 'deliveryState']) ||
+    findByKeyPattern(billingSource, /state/i) ||
+    parseStateFromPob(pickString(billingSource, ['pob', 'placeOfBirth']));
   const pincode =
     shipPin ||
-    pickString(snapshot, ['pincode', 'officePincode', 'pinCode']) ||
-    findByKeyPattern(snapshot, /pin.?code/i);
+    pickString(billingSource, ['pincode', 'officePincode', 'pinCode']) ||
+    findByKeyPattern(billingSource, /pin.?code/i);
   const stateCode =
     (shipState ? stateCodeFromName(shipState) : undefined) ||
-    pickString(snapshot, ['customerStateCode', 'stateCode']) ||
+    pickString(billingSource, ['customerStateCode', 'stateCode']) ||
     pickString(metadata, ['state_code']) ||
     stateCodeFromName(stateName);
  
-  const customerGstin = pickString(snapshot, ['customerGstin', 'gstin', 'gstNumber']);
+  const customerGstin = pickString(billingSource, ['customerGstin', 'gstin', 'gstNumber']);
  
   const billingParts = [city, stateName, pincode ? `Pincode: ${pincode}` : undefined].filter(Boolean);
   // Goods orders have a real postal address: keep it whole, not just city/state/PIN.
