@@ -1,3 +1,6 @@
+
+
+
 // import { isPaidLike } from "@/lib/swar/orderCases";
 
 // /**
@@ -158,6 +161,21 @@
 // }
 // const yes = (v: unknown) => /^(y|yes|true|1)/i.test(String(v ?? "").trim());
 
+// /** Name fields differ between order forms: firstName/lastName, childMiddleName/childLastName, or a single fullName. */
+// export function orderNames(s: Record<string, any>): { first: string; middle: string; last: string } {
+//   const t = (...v: unknown[]) => v.map((x) => String(x ?? "").trim()).find(Boolean) ?? "";
+//   let first = t(s.firstName, s.childFirstName);
+//   let middle = t(s.middleName, s.childMiddleName);
+//   let last = t(s.lastName, s.childLastName);
+//   if (!first) {
+//     const words = t(s.fullName, s.childName, s.name).split(/\s+/).filter(Boolean);
+//     first = words.shift() ?? "";
+//     if (!last && words.length) last = words.pop()!;
+//     if (!middle) middle = words.join(" ");
+//   }
+//   return { first, middle, last };
+// }
+
 // /** Customer details of an order, read from its saved form (the Name Correction order form). */
 // export function ncOrderDetails(o: Record<string, any>): NcOrderDetails {
 //   const meta = (o.metadata ?? {}) as Record<string, any>;
@@ -174,7 +192,7 @@
 //     }
 //   }
 //   return {
-//     first: String(s.firstName ?? "").trim(), middle: String(s.middleName ?? "").trim(), last: String(s.lastName ?? "").trim(),
+//     ...orderNames(s),
 //     middleIsFather: yes(s.middleIsFatherName), fatherName: String(s.fatherName ?? "").trim(),
 //     dob, dobRaw: raw,
 //     gender: /^(f|girl|female)/.test(g) ? "Female" : /^(m|boy|male)/.test(g) ? "Male" : "",
@@ -187,7 +205,7 @@
 // export async function syncNcOrdersToCases(client: any): Promise<number> {
 //   const { data: orders, error } = await client.from("orders").select("*").order("created_at", { ascending: false }).limit(400);
 //   if (error) throw error;
-//   const wanted = (orders ?? []).filter((o: any) => /name.?correction/i.test(String(o.service_title ?? "")) && isPaidLike(o));
+//     const wanted = (orders ?? []).filter((o: any) => (/name.?correction/i.test(String(o.service_title ?? "")) || o.metadata?.reportType === "name_correction") && isPaidLike(o));
 //   if (!wanted.length) return 0;
 //   const { data: existing } = await client.from(TABLE).select("order_id").in("order_id", wanted.map((o: any) => String(o.id)));
 //   const have = new Set((existing ?? []).map((r: any) => String(r.order_id)));
@@ -207,6 +225,7 @@
 //   }
 //   return fresh.length;
 // }
+
 
 
 import { isPaidLike } from "@/lib/swar/orderCases";
@@ -401,10 +420,10 @@ export function ncOrderDetails(o: Record<string, any>): NcOrderDetails {
   }
   return {
     ...orderNames(s),
-    middleIsFather: yes(s.middleIsFatherName), fatherName: String(s.fatherName ?? "").trim(),
+    middleIsFather: yes(s.middleIsFatherName), fatherName: String(s.fatherName ?? s.fatherFullName ?? "").trim(),
     dob, dobRaw: raw,
     gender: /^(f|girl|female)/.test(g) ? "Female" : /^(m|boy|male)/.test(g) ? "Male" : "",
-    email: String(snap.email ?? s.email ?? "").trim(),
+    email: String(snap.email ?? s.email ?? o.customer_email ?? "").trim(),
     phone: String(snap.whatsapp ?? s.whatsapp ?? snap.mobile ?? o.customer_phone ?? "").trim(),
   };
 }
