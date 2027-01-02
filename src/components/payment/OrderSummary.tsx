@@ -14,6 +14,7 @@ export type OrderSummaryProps = {
   originalPrice?: number;
   addons?: OrderLineItem[];
   gst?: number;
+  coupon?: { code: string; discount: number };
   /** When true, basePrice is already GST-inclusive — show "Incl. GST" note */
   gstInclusive?: boolean;
   deliveryNote?: string;
@@ -35,6 +36,7 @@ export const OrderSummary = ({
   originalPrice,
   addons = [],
   gst,
+  coupon,
   gstInclusive = true,
   deliveryNote = "Delivered within 12-24 Hrs.",
   className,
@@ -43,7 +45,7 @@ export const OrderSummary = ({
 }: OrderSummaryProps) => {
   const addonsTotal = addons.reduce((s, a) => s + a.price, 0);
   const subtotal = basePrice + addonsTotal;
-  const total = subtotal + (gst ?? 0);
+  const total = Math.round((subtotal + (gst ?? 0) - (coupon?.discount ?? 0)) * 100) / 100;
 
   return (
     <div
@@ -90,6 +92,8 @@ export const OrderSummary = ({
             ))}
           </div>
         )}
+
+        {coupon && <div className="flex justify-between gap-3 border-t border-border pt-3 text-sm"><span className="text-foreground">{coupon.code} savings</span><span className="text-foreground">−₹{coupon.discount.toLocaleString("en-IN")}</span></div>}
 
         {typeof gst === "number" && gst > 0 && (
           <div className="flex justify-between text-sm border-t border-border pt-3">

@@ -13,6 +13,6 @@ export const reportCurrencies = [
 export function formatReportCurrency(amountINR: number, code: string): string {
   const currency = reportCurrencies.find(item => item.code === code) ?? reportCurrencies[0];
   return new Intl.NumberFormat(currency.code === "INR" ? "en-IN" : "en-US", {
-    style: "currency", currency: currency.code, maximumFractionDigits: currency.code === "INR" ? 0 : 2,
+    style: "currency", currency: currency.code, minimumFractionDigits: currency.code === "INR" ? 0 : 2, maximumFractionDigits: 2,
   }).format(amountINR * currency.rate);
 }

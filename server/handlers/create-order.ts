@@ -125,6 +125,7 @@
 
 
 
+import { nameReportBasePrice, nameReportDiscount, parseNameReportCoupon } from "../../src/lib/name-report-coupons.js";
 import Razorpay from "razorpay";
 import { getSupabaseAdmin } from "../lib/supabase-admin.js";
 import { calculateGst } from "../lib/gst.js";
@@ -197,6 +198,22 @@ export default async function handler(req: { method?: string; body?: Record<stri
           amount = basePrice + addonsTotal;
         }
       }
+    }
+
+    // Coupon totals use trusted selling prices, never the browser's amount or discount.
+    const reportPrice = nameReportBasePrice(serviceTitle);
+    if (reportPrice !== undefined) {
+      let coupon;
+      try { coupon = parseNameReportCoupon(body.couponCode); }
+      catch (error) { return res.status(400).json({ error: (error as Error).message }); }
+      if (Array.isArray(metadata.addons) && metadata.addons.length > 0) {
+        return res.status(400).json({ error: "Name Report coupons cannot be combined with add-ons." });
+      }
+      const offer = nameReportDiscount(reportPrice, coupon);
+      amount = offer.total;
+      metadata.coupon = { ...offer, originalSellingPrice: reportPrice };
+    } else if (body.couponCode !== undefined) {
+      return res.status(400).json({ error: "This coupon is valid for Name Report packages only." });
     }
 
     if (!amount || amount <= 0) {

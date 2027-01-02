@@ -6,6 +6,8 @@ import heroCover from "@/assets/complete-name-package.webp";
 import Layout from "@/components/layout/Layout";
 import SEOHead from "@/components/SEOHead";
 import { Button } from "@/components/ui/button";
+import { DEFAULT_NAME_REPORT_COUPON, nameReportDiscount, NameReportCoupon } from "@/lib/name-report-coupons";
+import NameReportCouponField from "@/components/payment/NameReportCouponField";
 import NameReportPackages from "@/components/services/NameReportPackages";
 import NameReportTrust from "@/components/services/NameReportTrust";
 import NameReportExpert from "@/components/services/NameReportExpert";
@@ -39,6 +41,8 @@ export default function NameCorrection() {
   const currency = reportCurrencies.find(item => item.code === searchParams.get("currency"))?.code ?? "INR";
   const formatPrice = (amount: number) => formatReportCurrency(amount, currency);
   const currencyNote = currency === "INR" ? "Secure payment in INR · 100% confidential" : `Approximate ${currency} prices · Payment in INR`;
+  const [coupon, setCoupon] = useState<NameReportCoupon>(DEFAULT_NAME_REPORT_COUPON);
+  const discountedPrice = (price: number) => nameReportDiscount(price, coupon).total;
   const [openFaq, setOpenFaq] = useState<number | null>(0);
   const [selected, setSelected] = useState(0);
   const nameCheckPrice = nameCorrectionPackages.find(item => item.formType === "name-check")?.price ?? 0;
@@ -71,7 +75,7 @@ export default function NameCorrection() {
               <h1 id="name-hero-heading" className="mt-5 font-display text-4xl font-bold leading-[1.1] text-report-ink sm:text-5xl lg:text-6xl">A Small Tweak In Your Name <span className="text-report-gold">Can Change Your Life</span></h1>
               <p className="mt-4 max-w-xl text-base leading-relaxed name-package-muted sm:text-lg">Expert-led name correction reports by celebrity astro-numerologist <strong className="font-medium text-report-ink">Himansshu Agarwal Ji</strong> — with Name Check delivered instantly by email and other reports on WhatsApp within 24–48 hours, wherever you live.</p>
               <div className="mt-7 flex flex-col gap-3 sm:flex-row">
-                <Button onClick={() => { setSelected(0); scrollToPackages(); }} className="h-14 rounded-full bg-report-ink px-7 text-base text-report-ink-foreground hover:bg-report-ink/90">Get Report @ {formatPrice(nameCheckPrice)} <ArrowRight /></Button>
+                <Button onClick={() => { setSelected(0); scrollToPackages(); }} className="h-14 rounded-full bg-report-ink px-7 text-base text-report-ink-foreground hover:bg-report-ink/90">Get Report @ {formatPrice(discountedPrice(nameCheckPrice))} <ArrowRight /></Button>
                 <Button variant="outline" onClick={() => { setSelected(3); scrollToPackages(); }} className="h-14 rounded-full border-report-ink/20 bg-card/60 px-7 text-base text-report-ink hover:bg-card">Book 1:1 Consultation</Button>
               </div>
               <ul className="name-hero-stats mt-7 grid max-w-xl grid-cols-3 gap-2 text-center sm:gap-4">
@@ -86,7 +90,8 @@ export default function NameCorrection() {
             </div>
           </div>
         </section>
-        <NameReportPackages selected={selected} onSelect={setSelected} onBook={bookReport} formatPrice={formatPrice} currency={currency} />
+        <div className="mx-auto max-w-lg px-5"><NameReportCouponField code={coupon} onChange={setCoupon} /></div>
+        <NameReportPackages discountedPrice={discountedPrice} selected={selected} onSelect={setSelected} onBook={bookReport} formatPrice={formatPrice} currency={currency} />
         {currency !== "INR" && <p className="bg-background px-5 pb-6 text-center text-[11px] name-package-muted">Indicative rates dated {reportExchangeDate}. Final charge is in INR; your bank’s exchange rate and fees may differ.</p>}
         <NameReportMarquee />
         <NameReportTrust />
@@ -95,7 +100,7 @@ export default function NameCorrection() {
         <NameReportPodcasts />
         {selectedPackage && (
           <Suspense fallback={<div className="mx-auto h-40 max-w-3xl animate-pulse rounded-2xl bg-muted/40" />}>
-            <PaymentPage key={selectedPackage.serviceTitle} inline reportService={selectedPackage} />
+            <PaymentPage key={selectedPackage.serviceTitle} inline reportService={selectedPackage} couponCode={coupon} onCouponChange={setCoupon} />
           </Suspense>
         )}
         <NameReportChallenge />
@@ -115,7 +120,7 @@ export default function NameCorrection() {
         </section>
       </div>
       <div className="name-ad-page name-unified-page name-ad-sticky fixed inset-x-0 bottom-0 z-40 border-t border-report-gold/30 bg-background/95 px-4 py-3 backdrop-blur lg:hidden">
-        <div className="mx-auto flex max-w-6xl items-center justify-between gap-3"><button onClick={scrollToPackages} className="min-w-0 text-left"><p className="truncate text-xs text-report-ink">{selected === 3 ? "Video Consultation" : nameReportOffers[selected]?.title}</p><p className="font-display text-2xl font-bold text-report-ink">{selectedPackage ? formatPrice(selectedPackage.price) : ""}</p><p className="text-[10px] text-muted-foreground">{currency !== "INR" ? "Approx. · Pay in INR · " : ""}Change package ↗</p></button><Button onClick={() => bookReport(selected)} className="h-14 shrink-0 rounded-full px-6 bg-report-ink text-report-ink-foreground hover:bg-report-ink/90">{selected === 3 ? "Book Video Call" : "Get Report"} <ArrowRight /></Button></div>
+        <div className="mx-auto flex max-w-6xl items-center justify-between gap-3"><button onClick={scrollToPackages} className="min-w-0 text-left"><p className="truncate text-xs text-report-ink">{selected === 3 ? "Video Consultation" : nameReportOffers[selected]?.title}</p><p className="font-display text-2xl font-bold text-report-ink">{selectedPackage ? formatPrice(discountedPrice(selectedPackage.price)) : ""}</p><p className="text-[10px] text-muted-foreground">{currency !== "INR" ? "Approx. · Pay in INR · " : ""}Change package ↗</p></button><Button onClick={() => bookReport(selected)} className="h-14 shrink-0 rounded-full px-6 bg-report-ink text-report-ink-foreground hover:bg-report-ink/90">{selected === 3 ? "Book Video Call" : "Get Report"} <ArrowRight /></Button></div>
       </div>
       <a href="https://wa.me/919667305577" target="_blank" rel="noopener noreferrer" aria-label="WhatsApp Concierge" className="name-concierge fixed bottom-28 right-4 z-40 inline-flex items-center gap-2 rounded-full px-4 py-3 text-sm font-semibold shadow-lg lg:bottom-8 lg:right-8"><MessageCircle className="h-5 w-5" />Concierge</a>
     </Layout>

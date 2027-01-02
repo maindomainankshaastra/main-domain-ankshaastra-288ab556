@@ -11624,6 +11624,8 @@ import { useState, useEffect, useMemo, useRef, useCallback } from "react";
 import { motion } from "framer-motion";
 import Layout from "@/components/layout/Layout";
 import { Button } from "@/components/ui/button";
+import { DEFAULT_NAME_REPORT_COUPON, NameReportCoupon, nameReportBasePrice, nameReportDiscount } from "@/lib/name-report-coupons";
+import NameReportCouponField from "@/components/payment/NameReportCouponField";
 import NameReportReview from "@/components/payment/NameReportReview";
 import MobileReportSheet from "@/components/payment/MobileReportSheet";
 import { nameReportOffers } from "@/data/nameReportOffers";
@@ -12038,7 +12040,10 @@ const GenderRadio = ({ control, name = "gender" }: { control: any; name?: string
   />
 );
 
-const PaymentPage = ({ inline = false, reportService }: { inline?: boolean; reportService?: { serviceTitle: string; price: number; formType: string } }) => {
+const PaymentPage = ({ inline = false, reportService, couponCode, onCouponChange }: { inline?: boolean; reportService?: { serviceTitle: string; price: number; formType: string }; couponCode?: NameReportCoupon; onCouponChange?: (code: NameReportCoupon) => void }) => {
+  const [localCoupon, setLocalCoupon] = useState<NameReportCoupon>(DEFAULT_NAME_REPORT_COUPON);
+  const activeCoupon = couponCode ?? localCoupon;
+  const changeCoupon = onCouponChange ?? setLocalCoupon;
   const [reviewData, setReviewData] = useState<Record<string, unknown> | null>(null);
   const [sheetOpen, setSheetOpen] = useState(false);
   const [compactBooking, setCompactBooking] = useState(() => window.matchMedia("(max-width: 1023px)").matches);
@@ -12058,6 +12063,8 @@ const PaymentPage = ({ inline = false, reportService }: { inline?: boolean; repo
 
   const requestedService = reportService?.serviceTitle || searchParams.get("service");
   const serviceName = requestedService && /^name check(?:\s+[23])?$/i.test(requestedService.trim()) ? "Name Check" : requestedService;
+  const couponBasePrice = nameReportBasePrice(serviceName || "");
+  const couponEligible = couponBasePrice !== undefined;
   const isVarshphal = /varshphal/i.test(serviceName || "");
   const [additionalVarshphal, setAdditionalVarshphal] = useState(false);
   const serviceAmount = reportService ? String(reportService.price) : searchParams.get("amount");
@@ -12071,7 +12078,7 @@ const PaymentPage = ({ inline = false, reportService }: { inline?: boolean; repo
   const isServiceMode = !!serviceName;
   const catalogDisplay = useMemo(() => resolveServiceDisplay(serviceName), [serviceName]);
   const urlPrice = serviceAmount ? parseInt(serviceAmount, 10) : 0;
-  const servicePrice = serviceName === "Name Check" ? pricing.nameCorrection.nameCheck : (urlPrice > 0 ? urlPrice : (serviceInfo?.price ?? catalogDisplay?.price ?? 0));
+  const servicePrice = couponBasePrice ?? (serviceName === "Name Check" ? pricing.nameCorrection.nameCheck : (urlPrice > 0 ? urlPrice : (serviceInfo?.price ?? catalogDisplay?.price ?? 0)));
   const canSubmitService = isServiceMode && servicePrice > 0 && !serviceLoading;
 
   const formType: FormType = useMemo(() => {
@@ -12685,6 +12692,7 @@ const PaymentPage = ({ inline = false, reportService }: { inline?: boolean; repo
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           amount,
+          ...(couponEligible ? { couponCode: activeCoupon } : {}),
           // Reuses the SAME id the auto-save above already used (if it
           // fired) — create-order.ts UPDATEs that row instead of creating
           // a second one for the same customer.
@@ -12876,7 +12884,7 @@ const PaymentPage = ({ inline = false, reportService }: { inline?: boolean; repo
     setIsProcessing(true);
     try {
       const baseAmount = isServiceMode ? servicePrice : (selectedOption?.price || 500);
-      const amount = baseAmount + addonsTotal;
+      const amount = couponEligible ? nameReportDiscount(baseAmount, activeCoupon).total : baseAmount + addonsTotal;
       await handlePayment(amount, data);
     } finally {
       setIsProcessing(false);
@@ -12888,7 +12896,9 @@ const PaymentPage = ({ inline = false, reportService }: { inline?: boolean; repo
     : (currentPackage?.name || "Consultation");
   const displaySummary = isServiceMode ? (catalogDisplay?.summary || "") : "";
   const basePrice = isServiceMode ? servicePrice : (selectedOption?.price || 0);
-  const displayPrice = basePrice + addonsTotal;
+  const couponDiscount = couponEligible ? nameReportDiscount(basePrice, activeCoupon) : undefined;
+  const displayPrice = couponDiscount?.total ?? (basePrice + addonsTotal);
+  const couponPanel = couponEligible ? <NameReportCouponField code={activeCoupon} onChange={changeCoupon} /> : null;
   const heroColor = isServiceMode ? "from-primary to-amber" : (currentPackage?.color || "from-primary to-accent");
   const HeroIcon = isServiceMode ? Sparkles : (currentPackage?.icon || Phone);
 
@@ -12917,15 +12927,16 @@ const PaymentPage = ({ inline = false, reportService }: { inline?: boolean; repo
       ? "Name Check delivered instantly by email."
       : "Report delivered on WhatsApp within 24–48 hours.";
   const renderOrderSummary = (sticky: boolean) => (
-    <OrderSummary
+    <> <OrderSummary
       serviceName={displayName || "Service"}
       hubTitle={summaryHub}
       basePrice={basePrice}
       originalPrice={summaryOriginal}
       addons={summaryAddons}
+      coupon={couponDiscount}
       deliveryNote={deliveryNote}
       sticky={sticky}
-    />
+    />{couponPanel}</>
   );
   const renderAddons = () =>
     isServiceMode && availableAddons.length > 0 ? (
@@ -13502,7 +13513,7 @@ const PaymentPage = ({ inline = false, reportService }: { inline?: boolean; repo
   if (isNameCheckPackage || isNameCorrectionReport) {
     const stepTitles = formType === "name-check" ? ["Where should we send it?", "Who is this report for?", "Your birth details"] : formType === "name-correction-couple" ? ["Where should we send it?", "Person 1 — Your details", "Person 2 — Your details", "Your goals"] : ["Where should we send it?", "Who is this report for?", "Your birth details", "Family & personal details"];
     const stepFields = formType === "name-correction-couple" ? [["purchaserName", "email", "whatsapp", "currentPincode", "currentCity", "currentState"], ["person1"], ["person2"], ["reason"]] : [["email", "whatsapp", "currentPincode", "currentCity", "currentState"], ["firstName", "middleName", "lastName", "middleIsFatherName", "gender", ...(formType === "name-correction" ? ["lastNameChangeOk"] : [])], ["dob", "pob", ...(formType === "name-correction" ? ["tob"] : [])], ["relationFather", "relationMother", "relationSpouse", "fatherName", "motherName", "spouseName", "profession", "reason"]];
-    const review = reviewData ? <NameReportReview data={reviewData} service={serviceName || "Name Check"} amount={displayPrice} processing={isProcessing || isAwaitingPayment} onEdit={() => setReviewData(null)} onPay={() => void onSubmit(reviewData)} /> : null;
+    const review = reviewData ? <NameReportReview data={reviewData} service={serviceName || "Name Check"} amount={displayPrice} basePrice={basePrice} coupon={couponDiscount} couponPanel={couponPanel} processing={isProcessing || isAwaitingPayment} onEdit={() => setReviewData(null)} onPay={() => void onSubmit(reviewData)} /> : null;
     if (compactBooking) {
       const mobile = <section id="name-report-booking" className="name-ad-page bg-background px-5 py-10"><div className="mx-auto max-w-lg"><h2 className="mb-5 text-center font-display text-3xl">Your Details · Review & Pay</h2>{renderOrderSummary(false)}<Button className="mt-5 h-14 w-full rounded-full text-base" onClick={() => setSheetOpen(true)}>Continue with {nameReportOffers.find(item => item.serviceTitle === serviceName)?.title || serviceName}</Button></div><Form {...form}><MobileReportSheet open={sheetOpen} onOpenChange={setSheetOpen} service={nameReportOffers.find(item => item.serviceTitle === serviceName)?.title || serviceName || "Name Check"} steps={stepTitles.map((title, index) => ({ title, fields: renderFields(index) }))} onContinue={async step => form.trigger(stepFields[step], { shouldFocus: true })} onReview={() => void form.handleSubmit(onSubmit)()} review={review} /></Form></section>;
       return inline ? mobile : <Layout minimal>{mobile}</Layout>;
@@ -13511,7 +13522,7 @@ const PaymentPage = ({ inline = false, reportService }: { inline?: boolean; repo
       <div className="mx-auto max-w-6xl">
         <h2 id="report-booking-heading" className="text-center font-display text-3xl font-bold text-report-ink md:text-4xl">{reviewData ? "Review & Pay" : "Your Details · Review & Pay"}</h2>
         <div className="mx-auto my-7 flex max-w-2xl items-center justify-between border-b border-report-gold pb-4 text-sm"><span className="flex items-center gap-2"><span className="flex h-8 w-8 items-center justify-center rounded-full bg-report-gold text-report-gold-foreground">{reviewData ? <Check className="h-4 w-4" /> : "1"}</span>Details</span><span className="flex items-center gap-2"><span className="flex h-8 w-8 items-center justify-center rounded-full border border-report-gold">2</span>Review & Pay</span></div>
-        {reviewData ? <NameReportReview data={reviewData} service={serviceName || "Name Check"} amount={displayPrice} processing={isProcessing || isAwaitingPayment} onEdit={() => setReviewData(null)} onPay={() => void onSubmit(reviewData)} /> : <Form {...form}><form onSubmit={form.handleSubmit(onSubmit)} className="grid items-start gap-6 lg:grid-cols-[1.65fr_1fr]"><div className="name-package-card space-y-5 rounded-lg border border-border p-5 md:p-7"><h3 className="font-display text-2xl font-bold">Your Details</h3>{renderFields()}<Button type="submit" disabled={isProcessing || !canSubmitService} className="h-12 w-full bg-report-gold text-report-gold-foreground hover:bg-report-gold/90">Review & Pay</Button>{serviceError && <p className="text-sm text-destructive">{serviceError}</p>}</div><aside className="lg:sticky lg:top-20">{renderOrderSummary(false)}<ul className="mt-4 space-y-2 text-sm name-package-muted">{nameReportOffers.find(item => item.serviceTitle === serviceName)?.inclusions.map(item => <li key={item} className="flex gap-2"><Check className="h-4 w-4 shrink-0 text-report-saving" />{item}</li>)}</ul></aside></form></Form>}
+        {reviewData ? <NameReportReview data={reviewData} service={serviceName || "Name Check"} amount={displayPrice} basePrice={basePrice} coupon={couponDiscount} couponPanel={couponPanel} processing={isProcessing || isAwaitingPayment} onEdit={() => setReviewData(null)} onPay={() => void onSubmit(reviewData)} /> : <Form {...form}><form onSubmit={form.handleSubmit(onSubmit)} className="grid items-start gap-6 lg:grid-cols-[1.65fr_1fr]"><div className="name-package-card space-y-5 rounded-lg border border-border p-5 md:p-7"><h3 className="font-display text-2xl font-bold">Your Details</h3>{renderFields()}<Button type="submit" disabled={isProcessing || !canSubmitService} className="h-12 w-full bg-report-gold text-report-gold-foreground hover:bg-report-gold/90">Review & Pay</Button>{serviceError && <p className="text-sm text-destructive">{serviceError}</p>}</div><aside className="lg:sticky lg:top-20">{renderOrderSummary(false)}<ul className="mt-4 space-y-2 text-sm name-package-muted">{nameReportOffers.find(item => item.serviceTitle === serviceName)?.inclusions.map(item => <li key={item} className="flex gap-2"><Check className="h-4 w-4 shrink-0 text-report-saving" />{item}</li>)}</ul></aside></form></Form>}
       </div>
     </section>;
     return inline ? content : <Layout minimal>{content}</Layout>;

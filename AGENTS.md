@@ -15,3 +15,4 @@
 - Varshphal report CTAs share page-level booking state and mount checkout only on first activation, preserving entered details when returning to the report while avoiding initial payment downloads.
 - Signed payment callbacks take priority over background reconciliation; use the checkout success handler on every device and an immediate 303 server fallback with a short-lived fragment handoff, keeping fulfilment asynchronous on the eagerly loaded confirmation page so payment recovery cannot block navigation.
 - Thank You uses an immediate, unanimated receipt layout and shared report-confirmation policy; invoice status updates in place without blocking the receipt or loading the general navigation layout.
+- Name Report coupons share one pricing policy between presentation and order creation; the server recomputes the selected, non-stackable discount from trusted selling prices to prevent browser amount tampering.
